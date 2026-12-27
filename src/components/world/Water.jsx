@@ -11,7 +11,7 @@ export default function Water({ S, setS, checks, toggleHabit, today }) {
   const level = n / GLASSES
   const btn = { width: 44, height: 44, borderRadius: '50%', border: '1px solid #3b9ee8', cursor: 'pointer', fontSize: 20, fontFamily: 'inherit' }
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 14, borderRadius: 14, background: '#3b9ee81a', border: '1px solid #3b9ee844' }}>
+    <div className="gloss" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 14, borderRadius: 24, background: '#3b9ee81a', border: '1px solid #3b9ee844' }}>
       <svg width="66" height="92" viewBox="0 0 66 92" aria-hidden="true">
         <defs><clipPath id="glass"><path d="M6 4h54l-6 80q-1 5-6 5H18q-5 0-6-5Z" /></clipPath></defs>
         <g clipPath="url(#glass)">
@@ -27,7 +27,7 @@ export default function Water({ S, setS, checks, toggleHabit, today }) {
         <div style={{ fontSize: 11, color: 'var(--soft)', marginTop: 3 }}>{n} of {GLASSES} glasses · {(n * 0.25).toFixed(2)} L</div>
       </div>
       <button aria-label="Remove a glass" style={{ ...btn, background: 'transparent', color: 'var(--ink)' }} onClick={() => set(n - 1)}>−</button>
-      <button aria-label="Add a glass" style={{ ...btn, background: '#3b9ee8', color: '#04121f' }} onClick={() => set(n + 1)}>+</button>
+      <button className="gel" aria-label="Add a glass" style={{ ...btn, background: '#3b9ee8', color: '#04121f' }} onClick={() => set(n + 1)}>+</button>
     </div>
   )
 }

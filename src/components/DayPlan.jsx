@@ -178,7 +178,7 @@ export default function DayPlan({ S, setS, checks, toggleHabit, mc, today }) {
   for (let t = Math.ceil(start / 60) * 60; t <= bed; t += 60) hours.push(t)
 
   return (
-    <section style={{ background: mc.cardBg, border: '1px solid ' + mc.border, borderRadius: 14, padding: 14, textAlign: 'left' }}>
+    <section className="glass" style={{ padding: 14, textAlign: 'left' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
         <span style={{ fontSize: 11, letterSpacing: '0.18em', color: TEXT }}>TODAY&apos;S PLAN</span>
         <button onClick={() => setSettings(!settings)} style={{ background: 'none', border: 'none', color: SOFT, fontFamily: 'inherit', fontSize: 11, cursor: 'pointer' }}>{P.wake} to {P.bed}</button>
@@ -193,7 +193,7 @@ export default function DayPlan({ S, setS, checks, toggleHabit, mc, today }) {
       )}
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
-        <button style={btn(true)} onClick={() => apply(from, `Up now, no problem. Replanned from ${toTime(from)}.`, {}, null, true)}>I overslept</button>
+        <button className="gel" style={btn(true)} onClick={() => apply(from, `Up now, no problem. Replanned from ${toTime(from)}.`, {}, null, true)}>I overslept</button>
         <button style={btn()} onClick={() => apply(from, `Replanned from ${toTime(from)}.`)}>Replan from now</button>
         <button style={btn()} onClick={() => setAdding(!adding)}>+ Fixed event</button>
       </div>

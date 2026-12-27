@@ -1,0 +1,29 @@
+/* Frosted glass, specular highlights and springy presses. */
+:root { --glass: rgba(34, 27, 24, .55); --rim: rgba(255, 255, 255, .11); --shine: rgba(255, 255, 255, .13); --aura-a: #ff6a1f42; --aura-b: #7a4dff38; --aura-c: #ff2e7a26; }
+:root[data-world='day'] { --glass: rgba(255, 255, 255, .55); --rim: rgba(255, 255, 255, .9); --shine: rgba(255, 255, 255, .75); --aura-a: #7fd0ff70; --aura-b: #b6f07e66; --aura-c: #ffb3d466; }
+
+.aura { position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(60% 40% at 0% 18%, var(--aura-a), transparent 70%), radial-gradient(70% 45% at 100% 48%, var(--aura-b), transparent 70%), radial-gradient(70% 45% at 20% 90%, var(--aura-c), transparent 70%); }
+
+.glass, .dock, .topbar { -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); }
+.glass { background: linear-gradient(160deg, var(--shine), transparent 38%), var(--glass) !important; border: 1px solid var(--rim) !important; border-radius: 24px !important;
+  box-shadow: inset 0 1px 0 var(--shine), 0 10px 30px #0000001f; }
+.topbar { background: var(--glass) !important; border: 0 !important; box-shadow: 0 1px 0 var(--rim); }
+
+.dock { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 100; display: flex; width: min(366px, calc(100% - 24px)); padding: 6px; border-radius: 34px;
+  background: linear-gradient(180deg, var(--shine), transparent 55%), var(--glass); border: 1px solid var(--rim); box-shadow: inset 0 1px 0 var(--shine), 0 14px 36px #0005; }
+.dock-pill { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 5); border-radius: 28px; pointer-events: none;
+  background: linear-gradient(180deg, var(--shine), transparent), color-mix(in srgb, var(--accent) 24%, transparent); box-shadow: inset 0 1px 0 var(--shine); transition: transform .55s cubic-bezier(.34, 1.45, .5, 1); }
+.dock button { position: relative; flex: 1; display: grid; justify-items: center; gap: 3px; padding: 8px 0 6px; background: none; border: 0; cursor: pointer; font: 600 10px 'Forge Text', system-ui, sans-serif; color: var(--soft); }
+.dock button[aria-current] { color: var(--ink); }
+
+/* Glossy top light on tiles, pill buttons and the scene. */
+.gloss { position: relative; box-shadow: inset 0 1px 0 var(--shine), inset 0 -10px 22px #00000012, 0 8px 22px #00000024; -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%); }
+.gloss::before { content: ''; position: absolute; inset: 1px 1px 52% 1px; border-radius: inherit; background: linear-gradient(180deg, var(--shine), transparent); opacity: .6; pointer-events: none; }
+.gel { background-image: linear-gradient(180deg, rgba(255,255,255,.38), rgba(255,255,255,0) 52%) !important; box-shadow: inset 0 1px 0 #ffffff66, 0 5px 14px #00000030; }
+
+button { transition: transform .35s cubic-bezier(.34, 1.7, .5, 1); -webkit-tap-highlight-color: transparent; }
+button:active { transform: scale(.93) !important; }
+.dock-pill, button:focus-visible { outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .dock-pill, button { transition: none; } }
+@media (prefers-reduced-transparency: reduce) { .glass, .dock, .topbar, .gloss { -webkit-backdrop-filter: none; backdrop-filter: none; --glass: var(--card); } }

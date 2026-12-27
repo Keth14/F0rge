@@ -6,6 +6,7 @@ import Water from "./components/world/Water";
 import Ledger from "./components/world/Ledger";
 import { GARDEN, INK, autoNight } from "./components/world/theme";
 import "./components/world/world.css";
+import "./components/world/gloss.css";
 
 // ─── Identity ─────────────────────────────────────────────────────────────────
 var STORAGE_KEY = "forge_keth_v4";
@@ -406,6 +407,7 @@ export default function Forge() {
     var vars = INK[night ? "night" : "day"];
     Object.keys(vars).forEach(function(k) { document.documentElement.style.setProperty(k, vars[k]); });
     document.documentElement.style.colorScheme = night ? "dark" : "light";
+    document.documentElement.dataset.world = night ? "night" : "day";
     document.body.style.background = mc.bg;
   }, [night, mc.bg]);
   var level = getLevel(S.totalXP);
@@ -589,7 +591,7 @@ export default function Forge() {
       {modal === "weekly"  && <WeeklyModal S={S} mc={mc} onClose={function() { setModal(null); }} />}
       {modal === "contracts" && <ContractsModal divergences={contractDivergences} mc={mc} onClose={function() { setModal(null); }} />}
 
-      <header style={{ padding: "14px 16px 10px", borderBottom: "1px solid " + mc.border, background: mc.bg + "f0", backdropFilter: "blur(20px)", position: "sticky", top: 0, zIndex: 100, display: "flex", justifyContent: "space-between", alignItems: "flex-start", transition: "all 1.5s" }}>
+      <header className="topbar" style={{ padding: "14px 16px 10px", borderBottom: "1px solid " + mc.border, background: mc.bg + "f0", backdropFilter: "blur(20px)", position: "sticky", top: 0, zIndex: 100, display: "flex", justifyContent: "space-between", alignItems: "flex-start", transition: "all 1.5s" }}>
         <div>
           <div style={{ fontFamily: "'Forge Display',Georgia,serif", fontSize: 32, fontWeight: 700, letterSpacing: "0.04em", color: "var(--ink)", lineHeight: 1 }}>FORGE</div>
           <div style={{ fontSize: 9, color: mc.accent, letterSpacing: "0.2em", marginTop: 2, opacity: 0.7, transition: "color 1.5s" }}>{mc.label}</div>
@@ -602,7 +604,7 @@ export default function Forge() {
       </header>
 
       {S.missions.length > 0 && (
-        <div style={{ background: mc.cardBg, borderBottom: "1px solid " + mc.border, padding: "6px 14px", display: "flex", gap: 10, overflowX: "auto", transition: "all 1.5s" }}>
+        <div className="glass" style={{ background: mc.cardBg, borderBottom: "1px solid " + mc.border, padding: "6px 14px", display: "flex", gap: 10, overflowX: "auto", transition: "all 1.5s" }}>
           {S.missions.map(function(m) {
             var d = daysUntil(m.date);
             return <div key={m.id} style={{ display: "inline-flex", alignItems: "center", fontSize: 10, color: "var(--soft)", background: mc.bg, border: "1px solid " + mc.border, borderRadius: 99, padding: "3px 10px", whiteSpace: "nowrap", flexShrink: 0 }}>{m.emoji + " " + m.name + " "}<span style={{ color: d < 30 ? "#ef4444" : mc.accent, marginLeft: 6 }}>{d < 0 ? "PAST" : d + "d"}</span></div>;
@@ -610,13 +612,22 @@ export default function Forge() {
         </div>
       )}
 
-      <nav style={{ display: "flex", borderBottom: "1px solid " + mc.border, background: mc.bg + "e8", position: "sticky", top: 62, zIndex: 99, transition: "all 1.5s" }}>
-        {[["today", "TODAY"], ["goals", "GOALS"], ["log", "LOG"], ["intel", "INTEL"], ["me", "ME"]].map(function(item) {
-          return <button key={item[0]} onClick={function() { setView(item[0]); }} style={{ flex: 1, padding: "10px 4px", background: "none", border: "none", color: view === item[0] ? mc.accent : "var(--faint)", cursor: "pointer", fontFamily: "inherit", fontSize: 9, letterSpacing: "0.12em", borderBottom: view === item[0] ? "2px solid " + mc.accent : "none", transition: "color 0.3s" }}>{item[1]}</button>;
+
+
+      <div className="aura" aria-hidden="true" />
+      <nav className="dock" aria-label="Sections" style={{ "--accent": mc.accent }}>
+        <div className="dock-pill" style={{ transform: "translateX(" + ["today", "goals", "log", "intel", "me"].indexOf(view) * 100 + "%)" }} />
+        {[["today", "Today", "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"], ["goals", "Goals", "M5 21V4M5 4h12l-2.5 4L17 12H5"], ["log", "Log", "M5 4h14v16H5zM9 9h6M9 13h6"], ["intel", "Intel", "M4 20V11M10 20V4M16 20v-7M22 20H2"], ["me", "Me", "M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c1-5 15-5 16 0"]].map(function(item) {
+          return (
+            <button key={item[0]} onClick={function() { setView(item[0]); window.scrollTo(0, 0); }} aria-current={view === item[0] ? "page" : undefined}>
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={item[2]} /></svg>
+              {item[1]}
+            </button>
+          );
         })}
       </nav>
 
-      <main style={{ padding: 12, maxWidth: 600, margin: "0 auto", paddingBottom: 50 }}>
+      <main style={{ padding: 12, maxWidth: 600, margin: "0 auto", paddingBottom: 110, position: "relative", zIndex: 1 }}>
         {view === "today"  && <TodayView night={night} hour={hour} toggleTheme={toggleTheme} S={S} week={week} checks={checks} comments={comments} doneToday={doneToday} allDoneToday={allDoneToday} momentum={momentum} drift={drift} resistance={resistance} selfBetrayal={selfBetrayal} stateScore={stateScore} contractDivergences={contractDivergences} mc={mc} openComment={openComment} setOpenComment={setOpenComment} toggleHabit={toggleHabit} saveComment={saveComment} advanceDay={advanceDay} setModal={setModal} runJarvis={runJarvis} mode={mode} collapseRisk={collapseRisk} patternMatch={patternMatch} setS={setS} />}
         {view === "goals"  && <GoalsView S={S} mc={mc} toggleGoalItem={toggleGoalItem} refreshFocus={refreshFocus} removeGoal={function(gid) { setS(function(s) { return Object.assign({}, s, { goals: s.goals.filter(function(g) { return g.id !== gid; }) }); }); }} setModal={setModal} />}
         {view === "log"    && <LogView S={S} mc={mc} setModal={setModal} />}
@@ -652,7 +663,7 @@ function TodayView(props) {
           <div style={{ fontSize:12, color:"var(--soft)", lineHeight:1.8 }}>Current behavioral pattern resembles previous destabilization sequence. System complexity temporarily reduced until execution stability returns.</div>
           {patternMatch && <div style={{ fontSize:10, color:"var(--faint)", marginTop:8, lineHeight:1.6, borderLeft:"2px solid rgba(96,165,250,0.2)", paddingLeft:10 }}>{"Last similar pattern: "+patternMatch.date+" (score "+patternMatch.score+")"}</div>}
         </div>
-        <div style={{ background:mc.cardBg, border:"1px solid "+mc.border, borderRadius:10, padding:14 }}>
+        <div className="glass" style={{ background:mc.cardBg, border:"1px solid "+mc.border, borderRadius:10, padding:14 }}>
           <div style={{ fontSize:9, letterSpacing:"0.2em", color:"var(--faint)", marginBottom:12 }}>GROUND YOURSELF. NOTHING ELSE.</div>
           <div style={{ display:"flex", flexDirection:"column", gap:5 }}>
             {STABILIZATION_HABITS.map(function(h) {
@@ -722,7 +733,7 @@ function TodayView(props) {
       </button>
 
       {S.missions.length > 0 && (
-        <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
+        <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
             <span style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)" }}>MISSIONS</span>
             <button onClick={function() { setModal("mission"); }} style={{ padding: "4px 8px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 4, color: "var(--faint)", fontSize: 9, cursor: "pointer", fontFamily: "inherit" }}>+ ADD</button>
@@ -753,7 +764,7 @@ function TodayView(props) {
 function PsychBar(props) {
   var label=props.label, value=props.value, color=props.color, mc=props.mc, invert=props.invert;
   return (
-    <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 8, padding: "10px 12px" }}>
+    <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 8, padding: "10px 12px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
         <span style={{ fontSize: 8, letterSpacing: "0.15em", color: "var(--faint)" }}>{label}</span>
         <span style={{ fontSize: 10, color: color, fontFamily: "'Forge Display',Georgia,serif" }}>{value}</span>
@@ -779,7 +790,7 @@ function GoalsView(props) {
         <span style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)" }}>AI GOAL EXPANDER</span>
         <button onClick={function() { setModal("goal"); }} style={{ padding: "8px 14px", background: mc.accent + "11", border: "1px solid " + mc.accent + "33", borderRadius: 6, color: mc.accent, fontSize: 10, letterSpacing: "0.1em", cursor: "pointer", fontFamily: "inherit" }}>+ NEW GOAL</button>
       </div>
-      {S.goals.length === 0 && <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: "20px 14px", textAlign: "center", fontSize: 11, color: "var(--faint)" }}>No goals. Add one and JARVIS builds the plan.</div>}
+      {S.goals.length === 0 && <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: "20px 14px", textAlign: "center", fontSize: 11, color: "var(--faint)" }}>No goals. Add one and JARVIS builds the plan.</div>}
       {S.goals.map(function(g) {
         var done = Object.values(g.checks || {}).filter(Boolean).length;
         var total = (g.plan || []).length;
@@ -865,7 +876,7 @@ function LogView(props) {
           })}
         </div>
       </div>
-      {entries.length === 0 && <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 20, textAlign: "center", fontSize: 11, color: "var(--faint)" }}>No entries yet.</div>}
+      {entries.length === 0 && <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 20, textAlign: "center", fontSize: 11, color: "var(--faint)" }}>No entries yet.</div>}
       {entries.map(function(entry) {
         var date=entry[0], data=entry[1];
         var done = S.habits.filter(function(h) { return data.checks && data.checks[h.id]; }).length;
@@ -891,7 +902,7 @@ function LogView(props) {
         );
       })}
       {S.photoLog && S.photoLog.length > 0 && (
-        <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
+        <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
           <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 10 }}>PROGRESS SNAPSHOTS</div>
           {S.photoLog.slice().reverse().map(function(p, i) {
             return (
@@ -921,7 +932,7 @@ function IntelView(props) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
+      <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
         <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 12 }}>PSYCHOLOGICAL STATE</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
           <PsychBar label="MOMENTUM" value={momentum} color={momentum > 60 ? "#10b981" : momentum > 35 ? mc.accent : "#ef4444"} mc={mc} />
@@ -940,7 +951,7 @@ function IntelView(props) {
       </div>
 
       {contractDivergences.length > 0 && (
-        <div style={{ background: mc.cardBg, border: "1px solid rgba(239,68,68,0.15)", borderRadius: 10, padding: 14 }}>
+        <div className="glass" style={{ background: mc.cardBg, border: "1px solid rgba(239,68,68,0.15)", borderRadius: 10, padding: 14 }}>
           <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#ef4444", marginBottom: 10 }}>INTEGRITY CONTRACT DIVERGENCES</div>
           {contractDivergences.map(function(d) {
             var contract = INTEGRITY_CONTRACTS.find(function(c) { return c.id === d.contract; });
@@ -954,7 +965,7 @@ function IntelView(props) {
         </div>
       )}
 
-      <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
+      <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
         <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 12 }}>BEHAVIORAL DATA</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 4 }}>
           {[["DAYS LOGGED", hist.length], ["PERFECT DAYS", perfect], ["BEST STREAK", S.longestStreak + "d"], ["GRACE USED", S.graceDaysUsed + "/" + MAX_GRACE]].map(function(item) {
@@ -968,7 +979,7 @@ function IntelView(props) {
         </div>
       </div>
 
-      <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
+      <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
         <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 10 }}>CALL JARVIS</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
           {[["Weekly Review", "weekly review"], ["Pattern Scan", "deep pattern analysis including comment language"], ["Trajectory", "behavioral trend projection — where does current trajectory lead in 30 days"]].map(function(item) {
@@ -1006,7 +1017,7 @@ function MeView(props) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
+      <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
         <div style={{ fontFamily: "'Forge Display',Georgia,serif", fontSize: 32, letterSpacing: "0.1em", color: "var(--ink)", lineHeight: 1 }}>{S.username}</div>
         <div style={{ fontFamily: "'Forge Display',Georgia,serif", fontSize: 12, color: level.color, letterSpacing: "0.2em", marginTop: 4 }}>{level.name}</div>
         <div style={{ fontSize: 9, color: "var(--faint)", marginTop: 8 }}>{"XP: " + S.totalXP.toLocaleString() + " · Consistency: " + consPct + "% · Day: " + S.dayCount}</div>
@@ -1015,7 +1026,7 @@ function MeView(props) {
         </div>
       </div>
 
-      <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
+      <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
         <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 10 }}>INTEGRITY CONTRACTS</div>
         {INTEGRITY_CONTRACTS.map(function(c) {
           return (
@@ -1027,7 +1038,7 @@ function MeView(props) {
         })}
       </div>
 
-      <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
+      <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
           <span style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)" }}>DIRECTIVES</span>
           <button onClick={function() { setModal("habit"); }} style={{ padding: "4px 8px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 4, color: "var(--faint)", fontSize: 9, cursor: "pointer", fontFamily: "inherit" }}>+ ADD</button>
@@ -1046,13 +1057,13 @@ function MeView(props) {
         })}
       </div>
 
-      <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
+      <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
         <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 10 }}>SECURITY</div>
         <button onClick={function() { setModal("pin"); }} style={{ padding: "9px 14px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, letterSpacing: "0.1em", cursor: "pointer", fontFamily: "inherit" }}>{S.pin ? "CHANGE PIN" : "SET PIN"}</button>
         {S.pin && <button onClick={function() { setS(function(s) { return Object.assign({}, s, { pin: null }); }); }} style={{ marginLeft: 8, padding: "9px 14px", background: "transparent", border: "1px solid #7f1d1d", borderRadius: 7, color: "#f87171", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>REMOVE PIN</button>}
       </div>
 
-      <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
+      <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
         <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 10 }}>CROSS-DEVICE</div>
         <div style={{ fontSize: 10, color: "var(--faint)", lineHeight: 1.8, marginBottom: 12 }}>Config only — not progress. Each device runs independently.</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -1067,7 +1078,7 @@ function MeView(props) {
         )}
       </div>
 
-      <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
+      <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
         <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#ef4444", marginBottom: 10 }}>DANGER ZONE</div>
         {!confirmReset ? (
           <button onClick={function() { setConfirmReset(true); }} style={{ width: "100%", padding: 9, background: "transparent", border: "1px solid #7f1d1d", borderRadius: 7, color: "#f87171", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>RESET ALL PROGRESS</button>
@@ -1113,7 +1124,7 @@ function ContractsModal(props) {
   var divergences=props.divergences, mc=props.mc;
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.9)", backdropFilter: "blur(12px)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div style={{ background: mc.cardBg, border: "1px solid rgba(239,68,68,0.2)", borderRadius: 12, padding: 20, maxWidth: 440, width: "100%", maxHeight: "80vh", overflowY: "auto" }}>
+      <div className="glass" style={{ background: mc.cardBg, border: "1px solid rgba(239,68,68,0.2)", borderRadius: 12, padding: 20, maxWidth: 440, width: "100%", maxHeight: "80vh", overflowY: "auto" }}>
         <div style={{ fontSize: 9, color: "#ef4444", letterSpacing: "0.2em", marginBottom: 16 }}>INTEGRITY CONTRACT DIVERGENCES</div>
         {divergences.map(function(d) {
           var contract = INTEGRITY_CONTRACTS.find(function(c) { return c.id === d.contract; });
@@ -1137,7 +1148,7 @@ function WeeklyModal(props) {
   var entries = Object.entries(S.history).sort(function(a, b) { return a[0] < b[0] ? 1 : -1; }).slice(0, 7);
   if (entries.length === 0) return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.9)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 12, padding: 20, maxWidth: 400, width: "100%" }}>
+      <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 12, padding: 20, maxWidth: 400, width: "100%" }}>
         <div style={{ fontSize: 11, color: "var(--faint)", textAlign: "center", padding: "20px 0" }}>Not enough data yet.</div>
         <button onClick={props.onClose} style={{ width: "100%", padding: 9, background: "transparent", border: "1px solid " + mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CLOSE</button>
       </div>
@@ -1150,7 +1161,7 @@ function WeeklyModal(props) {
   var perfect = entries.filter(function(e) { return S.habits.every(function(h) { return e[1].checks && e[1].checks[h.id]; }); }).length;
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.9)", backdropFilter: "blur(12px)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 12, padding: 20, maxWidth: 400, width: "100%" }}>
+      <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 12, padding: 20, maxWidth: 400, width: "100%" }}>
         <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 16 }}>WEEKLY SCORECARD</div>
         <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 16, padding: 12, background: mc.bg, borderRadius: 8, border: "1px solid " + mc.border }}>
           <div style={{ fontFamily: "'Forge Display',Georgia,serif", fontSize: 52, color: gc, lineHeight: 1 }}>{grade}</div>
@@ -1179,7 +1190,7 @@ function WeeklyModal(props) {
 function GraceModal(props) {
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.9)", backdropFilter: "blur(12px)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div style={{ background: props.mc.cardBg, border: "1px solid " + props.mc.border, borderRadius: 12, padding: 20, maxWidth: 380, width: "100%" }}>
+      <div className="glass" style={{ background: props.mc.cardBg, border: "1px solid " + props.mc.border, borderRadius: 12, padding: 20, maxWidth: 380, width: "100%" }}>
         <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 6 }}>WHY DID YOU MISS?</div>
         <div style={{ fontSize: 10, color: "var(--faint)", marginBottom: 16, lineHeight: 1.7 }}>{props.graceDaysLeft + " grace days remaining."}</div>
         {GRACE_REASONS.map(function(r) {
@@ -1194,7 +1205,7 @@ function GraceModal(props) {
 function SimpleModal(props) {
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.9)", backdropFilter: "blur(12px)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div style={{ background: props.mc.cardBg, border: "1px solid " + props.mc.border, borderRadius: 12, padding: 20, maxWidth: 380, width: "100%", maxHeight: "85vh", overflowY: "auto" }}>
+      <div className="glass" style={{ background: props.mc.cardBg, border: "1px solid " + props.mc.border, borderRadius: 12, padding: 20, maxWidth: 380, width: "100%", maxHeight: "85vh", overflowY: "auto" }}>
         {props.children}
       </div>
     </div>

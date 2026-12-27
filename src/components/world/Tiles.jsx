@@ -59,7 +59,7 @@ export default function Tiles({ night, habits, checks, comments, history, today,
         const days = Object.entries(history).filter(([d, v]) => d !== today && v.checks?.[h.id]).length + (done ? 1 : 0)
         const hue = HUES[i % HUES.length]
         return (
-          <div key={h.id} style={{ gridColumn: note === h.id ? '1 / -1' : 'auto', borderRadius: 14, padding: 10, textAlign: 'left', background: done ? hue + '40' : hue + '17', border: `1px solid ${hue}${done ? '' : '44'}`, transition: 'background .4s, transform .2s' }}>
+          <div key={h.id} className="gloss" style={{ gridColumn: note === h.id ? '1 / -1' : 'auto', borderRadius: 24, padding: 10, textAlign: 'left', background: done ? hue + '40' : hue + '17', border: `1px solid ${hue}${done ? '' : '44'}`, transition: 'background .4s, transform .2s' }}>
             <button onClick={() => toggleHabit(h.id)} aria-pressed={done}
               style={{ display: 'flex', width: '100%', gap: 6, alignItems: 'flex-end', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', color: 'var(--ink)' }}>
               <span style={{ flex: 1, minWidth: 0 }}>
