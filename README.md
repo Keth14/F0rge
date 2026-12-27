@@ -1,3 +1,27 @@
+# FORGE
+
+A personal habit and discipline tracker (React + Vite, Capacitor for Android).
+
+## Today's plan
+
+The Today tab lays your directives out on a timeline that adjusts when the day slips.
+
+- **I overslept / Replan from now:** what is left is fitted between now and bedtime. Optional blocks shrink first, then core ones, and only then does anything move to tomorrow.
+- **Drag** a block to move it; the rest flow around it.
+- **Fixed events** (a class, a call) never move.
+- A habit pushed on 3 days asks you to do 15 minutes or drop it from the plan. Changing wake or bed time and replanning brings dropped habits back.
+
+Logic lives in `src/lib/planner.js`, the card in `src/components/DayPlan.jsx`.
+
+## Run
+
+```bash
+npm install
+npm run dev
+```
+
+---
+
 # React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
