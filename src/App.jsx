@@ -540,9 +540,9 @@ export default function Forge() {
   // PIN lock
   if (locked) {
     return (
-      <div style={{ minHeight: "100vh", background: mc.bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20, fontFamily: "'DM Mono',monospace" }}>
+      <div style={{ minHeight: "100vh", background: mc.bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20, fontFamily: "'Forge Text',system-ui,sans-serif" }}>
         <style>{CSS}</style>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 48, letterSpacing: "0.12em", color: "var(--ink)" }}>FORGE</div>
+        <div style={{ fontFamily: "'Forge Display',Georgia,serif", fontSize: 48, letterSpacing: "0.12em", color: "var(--ink)" }}>FORGE</div>
         <div style={{ fontSize: 9, color: "var(--faint)", letterSpacing: "0.3em", marginTop: -16 }}>LOCKED</div>
         <div style={{ display: "flex", gap: 10, margin: "8px 0" }}>
           {[0, 1, 2, 3].map(function(i) { return <div key={i} style={{ width: 12, height: 12, borderRadius: "50%", background: pinInput.length > i ? (pinError ? "#ef4444" : mc.accent) : "var(--line)", transition: "background 0.15s" }} />; })}
@@ -560,7 +560,7 @@ export default function Forge() {
                   if (np === S.pin) { setLocked(false); setPinInput(""); setPinError(false); }
                   else { setPinError(true); setTimeout(function() { setPinInput(""); setPinError(false); }, 600); }
                 }
-              }} style={{ width: 68, height: 68, borderRadius: 12, background: k ? "var(--line)" : "transparent", border: k ? "1px solid var(--line)" : "none", color: "var(--ink)", fontSize: 20, cursor: k ? "pointer" : "default", fontFamily: "'Bebas Neue',sans-serif", opacity: k ? 1 : 0 }}>
+              }} style={{ width: 68, height: 68, borderRadius: 12, background: k ? "var(--line)" : "transparent", border: k ? "1px solid var(--line)" : "none", color: "var(--ink)", fontSize: 20, cursor: k ? "pointer" : "default", fontFamily: "'Forge Display',Georgia,serif", opacity: k ? 1 : 0 }}>
                 {k}
               </button>
             );
@@ -571,7 +571,7 @@ export default function Forge() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: mc.bg, color: "var(--ink)", fontFamily: "'DM Mono',monospace", transition: "background 1.5s, color 1.5s" }}>
+    <div style={{ minHeight: "100vh", background: mc.bg, color: "var(--ink)", fontFamily: "'Forge Text',system-ui,sans-serif", transition: "background 1.5s, color 1.5s" }}>
       <style>{CSS}</style>
 
       {xpPops.map(function(p) {
@@ -591,11 +591,11 @@ export default function Forge() {
 
       <header style={{ padding: "14px 16px 10px", borderBottom: "1px solid " + mc.border, background: mc.bg + "f0", backdropFilter: "blur(20px)", position: "sticky", top: 0, zIndex: 100, display: "flex", justifyContent: "space-between", alignItems: "flex-start", transition: "all 1.5s" }}>
         <div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 34, letterSpacing: "0.12em", color: "var(--ink)", lineHeight: 1 }}>FORGE</div>
+          <div style={{ fontFamily: "'Forge Display',Georgia,serif", fontSize: 32, fontWeight: 700, letterSpacing: "0.04em", color: "var(--ink)", lineHeight: 1 }}>FORGE</div>
           <div style={{ fontSize: 9, color: mc.accent, letterSpacing: "0.2em", marginTop: 2, opacity: 0.7, transition: "color 1.5s" }}>{mc.label}</div>
         </div>
         <div style={{ textAlign: "right" }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: "0.15em", color: level.color }}>{level.name}</div>
+          <div style={{ fontFamily: "'Forge Display',Georgia,serif", fontSize: 13, letterSpacing: "0.15em", color: level.color }}>{level.name}</div>
           <div style={{ fontSize: 9, color: "var(--faint)", letterSpacing: "0.08em" }}>{S.totalXP.toLocaleString() + " XP · DAY " + S.dayCount}</div>
           <div style={{ fontSize: 9, color: "var(--faint)", letterSpacing: "0.08em" }}>{"STREAK " + S.streak}</div>
         </div>
@@ -736,7 +736,7 @@ function TodayView(props) {
                   <div style={{ fontSize: 12, color: "var(--ink)" }}>{m.name}</div>
                   <div style={{ fontSize: 9, color: "var(--faint)", fontStyle: "italic", marginTop: 1 }}>{'"' + m.why + '"'}</div>
                 </div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: d < 30 ? "#ef4444" : mc.accent }}>{d < 0 ? "PAST" : d + "d"}</div>
+                <div style={{ fontFamily: "'Forge Display',Georgia,serif", fontSize: 20, color: d < 30 ? "#ef4444" : mc.accent }}>{d < 0 ? "PAST" : d + "d"}</div>
               </div>
             );
           })}
@@ -756,7 +756,7 @@ function PsychBar(props) {
     <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 8, padding: "10px 12px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
         <span style={{ fontSize: 8, letterSpacing: "0.15em", color: "var(--faint)" }}>{label}</span>
-        <span style={{ fontSize: 10, color: color, fontFamily: "'Bebas Neue',sans-serif" }}>{value}</span>
+        <span style={{ fontSize: 10, color: color, fontFamily: "'Forge Display',Georgia,serif" }}>{value}</span>
       </div>
       <div style={{ height: 4, background: "rgba(255,255,255,0.04)", borderRadius: 99, overflow: "hidden" }}>
         <div style={{ height: "100%", width: value + "%", background: color, borderRadius: 99, transition: "width 0.8s ease, background 1s" }} />
@@ -960,7 +960,7 @@ function IntelView(props) {
           {[["DAYS LOGGED", hist.length], ["PERFECT DAYS", perfect], ["BEST STREAK", S.longestStreak + "d"], ["GRACE USED", S.graceDaysUsed + "/" + MAX_GRACE]].map(function(item) {
             return (
               <div key={item[0]} style={{ background: mc.bg, border: "1px solid " + mc.border, borderRadius: 7, padding: 10, textAlign: "center" }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: "var(--ink)" }}>{item[1]}</div>
+                <div style={{ fontFamily: "'Forge Display',Georgia,serif", fontSize: 20, color: "var(--ink)" }}>{item[1]}</div>
                 <div style={{ fontSize: 8, color: "var(--faint)", letterSpacing: "0.12em", marginTop: 2 }}>{item[0]}</div>
               </div>
             );
@@ -1007,8 +1007,8 @@ function MeView(props) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 32, letterSpacing: "0.1em", color: "var(--ink)", lineHeight: 1 }}>{S.username}</div>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: level.color, letterSpacing: "0.2em", marginTop: 4 }}>{level.name}</div>
+        <div style={{ fontFamily: "'Forge Display',Georgia,serif", fontSize: 32, letterSpacing: "0.1em", color: "var(--ink)", lineHeight: 1 }}>{S.username}</div>
+        <div style={{ fontFamily: "'Forge Display',Georgia,serif", fontSize: 12, color: level.color, letterSpacing: "0.2em", marginTop: 4 }}>{level.name}</div>
         <div style={{ fontSize: 9, color: "var(--faint)", marginTop: 8 }}>{"XP: " + S.totalXP.toLocaleString() + " · Consistency: " + consPct + "% · Day: " + S.dayCount}</div>
         <div style={{ marginTop: 10, height: 3, background: "rgba(255,255,255,0.04)", borderRadius: 99, overflow: "hidden" }}>
           <div style={{ height: "100%", width: consPct + "%", background: level.color, borderRadius: 99 }} />
@@ -1092,7 +1092,7 @@ function JarvisModal(props) {
       <div style={{ background: "#0a0d12", border: "1px solid rgba(96,165,250,0.15)", borderRadius: 12, padding: 20, maxWidth: 480, width: "100%", maxHeight: "80vh", overflowY: "auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, paddingBottom: 12, borderBottom: "1px solid rgba(96,165,250,0.1)" }}>
           <div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, letterSpacing: "0.2em", color: "var(--info)" }}>J.A.R.V.I.S</div>
+            <div style={{ fontFamily: "'Forge Display',Georgia,serif", fontSize: 22, letterSpacing: "0.2em", color: "var(--info)" }}>J.A.R.V.I.S</div>
             <div style={{ fontSize: 8, color: "#1d4ed8", letterSpacing: "0.2em" }}>BEHAVIORAL INFERENCE ENGINE</div>
           </div>
           {!props.loading && <button onClick={props.onClose} style={{ padding: "5px 10px", background: "transparent", border: "1px solid rgba(96,165,250,0.2)", borderRadius: 5, color: "var(--info)", fontSize: 9, cursor: "pointer", fontFamily: "inherit" }}>DISMISS</button>}
@@ -1102,7 +1102,7 @@ function JarvisModal(props) {
             <span style={{ animation: "pulseGlow 1s ease infinite" }}>●</span> Analyzing patterns...
           </div>
         ) : (
-          <div style={{ fontSize: 12, color: "var(--info)", lineHeight: 1.9, whiteSpace: "pre-wrap", fontFamily: "'DM Mono',monospace" }}>{props.text}<span style={{ animation: "blink 1s step-end infinite" }}>|</span></div>
+          <div style={{ fontSize: 12, color: "var(--info)", lineHeight: 1.9, whiteSpace: "pre-wrap", fontFamily: "'Forge Text',system-ui,sans-serif" }}>{props.text}<span style={{ animation: "blink 1s step-end infinite" }}>|</span></div>
         )}
       </div>
     </div>
@@ -1153,9 +1153,9 @@ function WeeklyModal(props) {
       <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 12, padding: 20, maxWidth: 400, width: "100%" }}>
         <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 16 }}>WEEKLY SCORECARD</div>
         <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 16, padding: 12, background: mc.bg, borderRadius: 8, border: "1px solid " + mc.border }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 52, color: gc, lineHeight: 1 }}>{grade}</div>
+          <div style={{ fontFamily: "'Forge Display',Georgia,serif", fontSize: 52, color: gc, lineHeight: 1 }}>{grade}</div>
           <div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 26, color: "var(--ink)" }}>{pct + "%"}</div>
+            <div style={{ fontFamily: "'Forge Display',Georgia,serif", fontSize: 26, color: "var(--ink)" }}>{pct + "%"}</div>
             <div style={{ fontSize: 9, color: "var(--faint)", letterSpacing: "0.1em" }}>{"LAST " + entries.length + " DAYS"}</div>
             <div style={{ fontSize: 9, color: "var(--faint)", marginTop: 2 }}>{perfect + " perfect days"}</div>
           </div>
@@ -1305,7 +1305,7 @@ function PinModal(props) {
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginBottom: 12 }}>
         {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "<"].map(function(k, i) {
-          return <button key={i} onClick={function() { if (k) handleKey(k); }} style={{ height: 52, borderRadius: 8, background: k ? "var(--line)" : "transparent", border: k ? "1px solid var(--line)" : "none", color: "var(--ink)", fontSize: 16, cursor: k ? "pointer" : "default", fontFamily: "'Bebas Neue',sans-serif", opacity: k ? 1 : 0 }}>{k}</button>;
+          return <button key={i} onClick={function() { if (k) handleKey(k); }} style={{ height: 52, borderRadius: 8, background: k ? "var(--line)" : "transparent", border: k ? "1px solid var(--line)" : "none", color: "var(--ink)", fontSize: 16, cursor: k ? "pointer" : "default", fontFamily: "'Forge Display',Georgia,serif", opacity: k ? 1 : 0 }}>{k}</button>;
         })}
       </div>
       {err && <div style={{ fontSize: 10, color: "#ef4444", textAlign: "center", marginBottom: 8 }}>{err}</div>}
@@ -1316,11 +1316,10 @@ function PinModal(props) {
 
 // ─── CSS ──────────────────────────────────────────────────────────────────────
 var CSS = [
-  "@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&display=swap');",
   "* { box-sizing:border-box; margin:0; padding:0; }",
   "::-webkit-scrollbar { width:2px; }",
   "::-webkit-scrollbar-thumb { background:#1c1917; }",
-  ".xp-pop { position:fixed; top:16%; right:12px; border:1px solid; font-weight:bold; font-size:14px; padding:7px 12px; border-radius:6px; z-index:999; animation:fadeUp 2s ease forwards; pointer-events:none; font-family:'DM Mono',monospace; letter-spacing:0.05em; }",
+  ".xp-pop { position:fixed; top:16%; right:12px; border:1px solid; font-weight:bold; font-size:14px; padding:7px 12px; border-radius:6px; z-index:999; animation:fadeUp 2s ease forwards; pointer-events:none; font-family:'Forge Text',system-ui,sans-serif; letter-spacing:0.05em; }",
   "@keyframes fadeUp { 0%{opacity:1;transform:translateY(0)} 60%{opacity:1} 100%{opacity:0;transform:translateY(-30px)} }",
   "@keyframes pulseGlow { 0%,100%{opacity:0.5} 50%{opacity:1} }",
   "@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }",

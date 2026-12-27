@@ -10,8 +10,8 @@ export default function Ledger({ night, comments, saveComment, history, today })
       {!open ? (
         <button className="book" onClick={() => setOpen(true)}
           style={{ display: 'block', width: '100%', padding: '18px 16px', borderRadius: '6px 14px 14px 6px', cursor: 'pointer', textAlign: 'left', border: 'none', borderLeft: '10px solid #0005', background: cover, boxShadow: 'inset 0 0 0 1px #e8c66a66, 0 6px 0 -1px #e9dfc8, 0 10px 18px #0004' }}>
-          <span style={{ display: 'block', fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, letterSpacing: '0.14em', color: '#f0d78c' }}>THE LEDGER</span>
-          <span style={{ display: 'block', fontSize: 11, color: '#f5ead2', fontFamily: "'DM Mono',monospace" }}>{comments.debrief ? 'Today is written.' : 'Today is blank.'} {past.length} earlier pages.</span>
+          <span style={{ display: 'block', fontFamily: "'Forge Display',Georgia,serif", fontSize: 24, letterSpacing: '0.14em', color: '#f0d78c' }}>THE LEDGER</span>
+          <span style={{ display: 'block', fontSize: 11, color: '#f5ead2', fontFamily: "'Forge Text',system-ui,sans-serif" }}>{comments.debrief ? 'Today is written.' : 'Today is blank.'} {past.length} earlier pages.</span>
         </button>
       ) : (
         <div className="page" style={{ background: '#f6eeda', color: '#2b2418', borderRadius: 10, padding: 16, borderLeft: `10px solid ${cover}`, boxShadow: '0 10px 24px #0004' }}>

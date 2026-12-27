@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ICONS } from './world/theme'
 import { bedMin, itemsFor, replan, roundUp, toMin, toTime } from '../lib/planner'
 
 const PX = 1.15 // pixels per minute
@@ -156,7 +157,9 @@ export default function DayPlan({ S, setS, checks, toggleHabit, mc, today }) {
           onPointerDown={fixed ? undefined : e => down(e, id)} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)}
           style={{ flex: 1, alignSelf: 'stretch', display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, cursor: fixed || isDone ? 'default' : 'grab', touchAction: fixed ? 'auto' : 'none', userSelect: 'none' }}
         >
-          <span style={{ fontSize: 14 }}>{icon}</span>
+          {ICONS[id]
+            ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={TEXT} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d={ICONS[id]} /></svg>
+            : <span style={{ fontSize: 14 }}>{icon}</span>}
           <span style={{ fontSize: 12, color: isDone ? SOFT : TEXT, textDecoration: isDone ? 'line-through' : 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{text}</span>
           <span style={{ fontSize: 10, color: SOFT, marginLeft: 'auto', whiteSpace: 'nowrap' }}>{toTime(b.start)} · {b.dur}m</span>
         </div>
