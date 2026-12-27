@@ -8,7 +8,7 @@ const stageOf = days => days >= 30 ? 4 : days >= 14 ? 3 : days >= 5 ? 2 : days >
 
 function Icon({ id, emoji, done, hue }) {
   return (
-    <span style={{ display: 'inline-grid', placeItems: 'center', width: 34, height: 34, borderRadius: '50%', background: done ? hue : hue + '2e', fontSize: 16 }}>
+    <span key={done ? 'on' : 'off'} className={done ? 'pop' : undefined} style={{ color: hue, display: 'inline-grid', placeItems: 'center', width: 34, height: 34, borderRadius: '50%', background: done ? hue : hue + '2e', fontSize: 16 }}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={done ? '#fff' : 'var(--ink)'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {done ? <path d="M5 13l4 4L19 7" /> : ICONS[id] ? <path d={ICONS[id]} /> : <text x="12" y="17" textAnchor="middle" fontSize="15" stroke="none">{emoji}</text>}
       </svg>

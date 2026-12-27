@@ -1,6 +1,6 @@
 /* Frosted glass, specular highlights and springy presses. */
-:root { --glass: rgba(34, 27, 24, .55); --rim: rgba(255, 255, 255, .11); --shine: rgba(255, 255, 255, .13); --aura-a: #ff6a1f42; --aura-b: #7a4dff38; --aura-c: #ff2e7a26; }
-:root[data-world='day'] { --glass: rgba(255, 255, 255, .55); --rim: rgba(255, 255, 255, .9); --shine: rgba(255, 255, 255, .75); --aura-a: #7fd0ff70; --aura-b: #b6f07e66; --aura-c: #ffb3d466; }
+:root { --glass: rgba(42, 32, 30, .42); --rim: rgba(255, 255, 255, .11); --shine: rgba(255, 255, 255, .13); --aura-a: #ff6a1f42; --aura-b: #7a4dff38; --aura-c: #ff2e7a26; }
+:root[data-world='day'] { --glass: rgba(255, 255, 255, .42); --rim: rgba(255, 255, 255, .9); --shine: rgba(255, 255, 255, .75); --aura-a: #7fd0ff70; --aura-b: #b6f07e66; --aura-c: #ffb3d466; }
 
 .aura { position: fixed; inset: 0; pointer-events: none; z-index: 0;
   background: radial-gradient(60% 40% at 0% 18%, var(--aura-a), transparent 70%), radial-gradient(70% 45% at 100% 48%, var(--aura-b), transparent 70%), radial-gradient(70% 45% at 20% 90%, var(--aura-c), transparent 70%); }
@@ -14,7 +14,7 @@
   background: linear-gradient(180deg, var(--shine), transparent 55%), var(--glass); border: 1px solid var(--rim); box-shadow: inset 0 1px 0 var(--shine), 0 14px 36px #0005; }
 .dock-pill { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 5); border-radius: 28px; pointer-events: none;
   background: linear-gradient(180deg, var(--shine), transparent), color-mix(in srgb, var(--accent) 24%, transparent); box-shadow: inset 0 1px 0 var(--shine); transition: transform .55s cubic-bezier(.34, 1.45, .5, 1); }
-.dock button { position: relative; flex: 1; display: grid; justify-items: center; gap: 3px; padding: 8px 0 6px; background: none; border: 0; cursor: pointer; font: 600 10px 'Forge Text', system-ui, sans-serif; color: var(--soft); }
+.dock button { position: relative; flex: 1; display: grid; justify-items: center; gap: 3px; padding: 8px 0 6px; background: none; border: 0; cursor: pointer; font: 600 10px var(--font); color: var(--soft); }
 .dock button[aria-current] { color: var(--ink); }
 
 /* Glossy top light on tiles, pill buttons and the scene. */
@@ -27,3 +27,48 @@ button:active { transform: scale(.93) !important; }
 .dock-pill, button:focus-visible { outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .dock-pill, button { transition: none; } }
 @media (prefers-reduced-transparency: reduce) { .glass, .dock, .topbar, .gloss { -webkit-backdrop-filter: none; backdrop-filter: none; --glass: var(--card); } }
+
+/* Type: tight large titles, calm body. */
+body, button, input, textarea { font-family: var(--font); font-optical-sizing: auto; }
+.title { font-weight: 800 !important; letter-spacing: -.025em !important; }
+
+/* Aurora slowly moves behind the glass so the translucency reads. */
+.aura { inset: -15%; animation: aura 18s ease-in-out infinite alternate; }
+@keyframes aura { to { transform: translate(6%, -5%) scale(1.08); } }
+
+/* Large title that folds away on scroll. */
+.topbar, .topbar .title, .topbar .meta { transition: all .4s cubic-bezier(.32, .72, 0, 1) !important; }
+:root[data-scrolled] .topbar { padding-top: 7px !important; padding-bottom: 6px !important; }
+:root[data-scrolled] .topbar .title { font-size: 20px !important; }
+:root[data-scrolled] .topbar .meta { opacity: 0; max-height: 0; overflow: hidden; }
+
+/* Cards ease in, one after another, on each tab. */
+.view > div > * { animation: rise-in .6s cubic-bezier(.32, .72, 0, 1) backwards; }
+.view > div > :nth-child(2) { animation-delay: .05s; } .view > div > :nth-child(3) { animation-delay: .1s; }
+.view > div > :nth-child(4) { animation-delay: .15s; } .view > div > :nth-child(n+5) { animation-delay: .2s; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+
+/* Ticking something off. */
+.pop { animation: pop .5s cubic-bezier(.34, 1.7, .5, 1); position: relative; }
+.pop::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid currentColor; animation: ring .7s ease-out forwards; pointer-events: none; }
+@keyframes pop { from { transform: scale(.4); } }
+@keyframes ring { from { opacity: .9; } to { opacity: 0; transform: scale(2.1); } }
+.dock button[aria-current] svg { animation: hop .5s cubic-bezier(.34, 1.7, .5, 1); }
+@keyframes hop { 40% { transform: translateY(-4px) scale(1.14); } }
+
+/* XP drops from the top like a live activity. */
+.xp-pop { top: calc(10px + env(safe-area-inset-top)) !important; right: auto !important; left: 50%; border: 1px solid var(--rim) !important; border-radius: 30px !important; padding: 10px 22px !important; font-family: var(--font) !important; color: var(--ink) !important;
+  background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 12px 30px #0005; animation: island 2s cubic-bezier(.32, .72, 0, 1) forwards !important; }
+@keyframes island { 0% { opacity: 0; transform: translate(-50%, -30px) scale(.5); } 14%, 80% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -20px) scale(.8); } }
+
+/* Pop-ups are translucent bottom sheets. */
+.sheet-back { align-items: flex-end !important; background: rgba(0, 0, 0, .34) !important; -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important; animation: fade .3s ease; }
+.sheet-back > .glass { background: linear-gradient(160deg, var(--shine), transparent 30%), color-mix(in srgb, var(--card) 80%, transparent) !important; position: relative; padding-top: 30px !important; max-height: 85vh; overflow-y: auto; animation: sheet .5s cubic-bezier(.32, .72, 0, 1); }
+.sheet-back > .glass::after { content: ''; position: absolute; top: 9px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 5px; background: var(--faint); opacity: .6; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes sheet { from { transform: translateY(105%); } }
+
+/* The scene's caption floats over the art as frosted glass. */
+.caption { position: absolute; left: 10px; right: 10px; bottom: 10px; border-radius: 20px; border: 1px solid #ffffff40; -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%); background: rgba(20, 16, 14, .34); box-shadow: inset 0 1px 0 #ffffff33; color: #fff; text-shadow: 0 1px 6px #000a; }
+
+@media (prefers-reduced-motion: reduce) { .aura, .view > div > *, .pop, .pop::after, .dock button svg, .sheet-back, .sheet-back > .glass { animation: none !important; } .topbar, .topbar .title, .topbar .meta { transition: none !important; } }

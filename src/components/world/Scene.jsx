@@ -244,8 +244,9 @@ export default function Scene({ night, hour, habits, checks, name, onToggle }) {
   const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
   return (
     <div style={{ position: 'relative', borderRadius: 28, overflow: 'hidden', border: '1px solid var(--rim)', boxShadow: '0 18px 40px #0005, inset 0 1px 0 var(--shine)' }}>
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ display: 'block', width: '100%' }} role="img"
+      <svg viewBox={`0 0 ${W} ${H + 46}`} style={{ display: 'block', width: '100%' }} role="img"
         aria-label={night ? `Forge: ${done} of ${habits.length} blades forged` : `Garden: ${done} of ${habits.length} flowers in bloom`}>
+        <rect width={W} height={H + 46} fill={night ? '#150e0c' : '#2f6e3c'} />
         {night ? <Forge habits={habits} checks={checks} /> : <Garden habits={habits} checks={checks} hour={hour} />}
       </svg>
       <button onClick={onToggle} aria-label={night ? 'Switch to garden' : 'Switch to forge'}
@@ -254,9 +255,9 @@ export default function Scene({ night, hour, habits, checks, name, onToggle }) {
           {night ? <path d="M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" /> : <path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z" />}
         </svg>
       </button>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '12px 16px', background: 'var(--glass)' }}>
-        <span style={{ fontFamily: "'Forge Display',Georgia,serif", fontSize: 22, fontWeight: 650, color: 'var(--ink)' }}>{hello}, {name}</span>
-        <span style={{ fontSize: 11, color: 'var(--soft)', whiteSpace: 'nowrap' }}>{done}/{habits.length} {night ? 'forged' : 'in bloom'}</span>
+      <div className="caption" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '10px 14px' }}>
+        <span className="title" style={{ fontSize: 18 }}>{hello}, {name}</span>
+        <span style={{ fontSize: 11, whiteSpace: 'nowrap', opacity: .9 }}>{done}/{habits.length} {night ? 'forged' : 'in bloom'}</span>
       </div>
     </div>
   )
