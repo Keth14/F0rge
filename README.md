@@ -2,6 +2,10 @@
 
 A personal habit and discipline tracker (React + Vite, Capacitor for Android).
 
+## Garden and forge
+
+The Today tab is a world that answers to what you do: a garden by day and a forge by night (switch with the sun/moon button). Flowers bloom or blades glow as habits are done, each tile grows with the total days you have kept it, water fills a glass, and the debrief is written in a book. Code is in `src/components/world/`.
+
 ## Today's plan
 
 The Today tab lays your directives out on a timeline that adjusts when the day slips.

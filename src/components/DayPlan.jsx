@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { bedMin, itemsFor, replan, roundUp, toMin, toTime } from '../lib/planner'
 
 const PX = 1.15 // pixels per minute
-const TEXT = '#e7e5e4'
-const SOFT = '#a8a29e'
+const TEXT = 'var(--ink)'
+const SOFT = 'var(--soft)'
 
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() }
 
@@ -135,9 +135,9 @@ export default function DayPlan({ S, setS, checks, toggleHabit, mc, today }) {
   const btn = strong => ({
     padding: '10px 12px', borderRadius: 20, cursor: 'pointer', fontFamily: 'inherit', fontSize: 11,
     border: '1px solid ' + mc.accent + (strong ? '' : '55'),
-    background: strong ? mc.accent : 'transparent', color: strong ? '#0a0908' : TEXT,
+    background: strong ? mc.accent : 'transparent', color: strong ? (mc.onAccent || '#0a0908') : TEXT,
   })
-  const input = { padding: 8, borderRadius: 6, border: '1px solid #44403c', background: mc.bg, color: TEXT, fontFamily: 'inherit', fontSize: 12, colorScheme: 'dark', minWidth: 0 }
+  const input = { padding: 8, borderRadius: 6, border: '1px solid var(--line)', background: mc.bg, color: TEXT, fontFamily: 'inherit', fontSize: 12, minWidth: 0 }
 
   const card = (id, b, text, icon, fixed) => {
     const isDone = !fixed && !!checks[id]
@@ -149,7 +149,7 @@ export default function DayPlan({ S, setS, checks, toggleHabit, mc, today }) {
         transform: dragging ? `translateY(${drag.dy}px)` : 'none', zIndex: dragging ? 5 : 1,
         transition: dragging ? 'none' : 'top .7s cubic-bezier(.22,1,.36,1), height .7s cubic-bezier(.22,1,.36,1)',
         display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px', borderRadius: 10, overflow: 'hidden',
-        background: fixed ? '#292524' : isDone ? mc.accent + '14' : mc.accent + '2b',
+        background: fixed ? 'var(--line)' : isDone ? mc.accent + '14' : mc.accent + '2b',
         border: '1px ' + (fixed ? 'dashed #78716c' : 'solid ' + mc.accent + (isDone ? '33' : '88')),
       }}>
         <div
@@ -165,7 +165,7 @@ export default function DayPlan({ S, setS, checks, toggleHabit, mc, today }) {
             style={{ background: 'none', border: 'none', color: SOFT, cursor: 'pointer', fontSize: 16, padding: 4 }}>×</button>
         ) : (
           <button aria-label={(isDone ? 'Undo ' : 'Done: ') + text} aria-pressed={isDone} onClick={() => done(id)}
-            style={{ width: 24, height: 24, flexShrink: 0, borderRadius: '50%', cursor: 'pointer', border: '1px solid ' + mc.accent, background: isDone ? mc.accent : 'transparent', color: '#0a0908', fontSize: 12 }}>{isDone ? '✓' : ''}</button>
+            style={{ width: 24, height: 24, flexShrink: 0, borderRadius: '50%', cursor: 'pointer', border: '1px solid ' + mc.accent, background: isDone ? mc.accent : 'transparent', color: (mc.onAccent || '#0a0908'), fontSize: 12 }}>{isDone ? '✓' : ''}</button>
         )}
       </div>
     )
@@ -218,7 +218,7 @@ export default function DayPlan({ S, setS, checks, toggleHabit, mc, today }) {
 
       <div style={{ position: 'relative', height }}>
         {hours.map(t => (
-          <div key={t} style={{ position: 'absolute', top: (t - start) * PX, left: 0, right: 0, borderTop: '1px solid #ffffff0d', fontSize: 9, color: '#78716c' }}>{toTime(t)}</div>
+          <div key={t} style={{ position: 'absolute', top: (t - start) * PX, left: 0, right: 0, borderTop: '1px solid var(--line)', fontSize: 9, color: SOFT }}>{toTime(t)}</div>
         ))}
         {P.fixed.map(f => card(f.id, { start: toMin(f.time), dur: f.dur }, f.label, '📌', true))}
         {S.habits.filter(h => blocks[h.id]).map(h => card(h.id, blocks[h.id], h.label, h.icon, false))}

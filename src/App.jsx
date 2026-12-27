@@ -1,5 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import DayPlan from "./components/DayPlan";
+import Scene from "./components/world/Scene";
+import Tiles from "./components/world/Tiles";
+import Water from "./components/world/Water";
+import Ledger from "./components/world/Ledger";
+import { GARDEN, INK, autoNight } from "./components/world/theme";
+import "./components/world/world.css";
 
 // ─── Identity ─────────────────────────────────────────────────────────────────
 var STORAGE_KEY = "forge_keth_v4";
@@ -233,7 +239,7 @@ function daysUntil(d) { return Math.ceil((new Date(d) - new Date(todayStr())) / 
 function getLevel(xp) {
   var levels = [
     { name: "CIVILIAN", min: 0, color: "#6b7280" },
-    { name: "INITIATE", min: 500, color: "#10b981" },
+    { name: "INITIATE", min: 500, color: "var(--good)" },
     { name: "OPERATOR", min: 1500, color: "#3b82f6" },
     { name: "SPECIALIST", min: 3500, color: "#8b5cf6" },
     { name: "IRONCLAD", min: 7000, color: "#f59e0b" },
@@ -364,6 +370,12 @@ export default function Forge() {
   }, [jarvisText]);
 
   // Merge today's live checks into history for real-time tracker accuracy
+  // Forge at night, garden by day, unless a side was picked today.
+  var [hour, setHour] = useState(new Date().getHours());
+  useEffect(function() { var t = setInterval(function() { setHour(new Date().getHours()); }, 60000); return function() { clearInterval(t); }; }, []);
+  var night = S.theme && S.theme.date === td ? S.theme.night : autoNight();
+  function toggleTheme() { setS(function(s) { return Object.assign({}, s, { theme: { date: td, night: !night } }); }); }
+
   var liveHistory = Object.assign({}, S.history);
   var td2 = todayStr();
   liveHistory[td2] = Object.assign({}, liveHistory[td2] || {}, { checks: checks, comments: comments });
@@ -389,6 +401,13 @@ export default function Forge() {
       setS(function(s) { return storeCollapsePattern(s, collapseRisk); });
     }
   }, [collapseRisk.phase]);
+  if (!night) mc = GARDEN;
+  useEffect(function() {
+    var vars = INK[night ? "night" : "day"];
+    Object.keys(vars).forEach(function(k) { document.documentElement.style.setProperty(k, vars[k]); });
+    document.documentElement.style.colorScheme = night ? "dark" : "light";
+    document.body.style.background = mc.bg;
+  }, [night, mc.bg]);
   var level = getLevel(S.totalXP);
   var doneToday = S.habits.filter(function(h) { return checks[h.id]; }).length;
   var allDoneToday = S.habits.every(function(h) { return checks[h.id]; });
@@ -523,10 +542,10 @@ export default function Forge() {
     return (
       <div style={{ minHeight: "100vh", background: mc.bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20, fontFamily: "'DM Mono',monospace" }}>
         <style>{CSS}</style>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 48, letterSpacing: "0.12em", color: "#e7e5e4" }}>FORGE</div>
-        <div style={{ fontSize: 9, color: "#857d78", letterSpacing: "0.3em", marginTop: -16 }}>LOCKED</div>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 48, letterSpacing: "0.12em", color: "var(--ink)" }}>FORGE</div>
+        <div style={{ fontSize: 9, color: "var(--faint)", letterSpacing: "0.3em", marginTop: -16 }}>LOCKED</div>
         <div style={{ display: "flex", gap: 10, margin: "8px 0" }}>
-          {[0, 1, 2, 3].map(function(i) { return <div key={i} style={{ width: 12, height: 12, borderRadius: "50%", background: pinInput.length > i ? (pinError ? "#ef4444" : mc.accent) : "#1c1917", transition: "background 0.15s" }} />; })}
+          {[0, 1, 2, 3].map(function(i) { return <div key={i} style={{ width: 12, height: 12, borderRadius: "50%", background: pinInput.length > i ? (pinError ? "#ef4444" : mc.accent) : "var(--line)", transition: "background 0.15s" }} />; })}
         </div>
         {pinError && <div style={{ fontSize: 11, color: "#ef4444", letterSpacing: "0.1em" }}>WRONG PIN</div>}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10 }}>
@@ -541,7 +560,7 @@ export default function Forge() {
                   if (np === S.pin) { setLocked(false); setPinInput(""); setPinError(false); }
                   else { setPinError(true); setTimeout(function() { setPinInput(""); setPinError(false); }, 600); }
                 }
-              }} style={{ width: 68, height: 68, borderRadius: 12, background: k ? "#1c1917" : "transparent", border: k ? "1px solid #292524" : "none", color: "#e7e5e4", fontSize: 20, cursor: k ? "pointer" : "default", fontFamily: "'Bebas Neue',sans-serif", opacity: k ? 1 : 0 }}>
+              }} style={{ width: 68, height: 68, borderRadius: 12, background: k ? "var(--line)" : "transparent", border: k ? "1px solid var(--line)" : "none", color: "var(--ink)", fontSize: 20, cursor: k ? "pointer" : "default", fontFamily: "'Bebas Neue',sans-serif", opacity: k ? 1 : 0 }}>
                 {k}
               </button>
             );
@@ -552,7 +571,7 @@ export default function Forge() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: mc.bg, color: "#e7e5e4", fontFamily: "'DM Mono',monospace", transition: "background 1.5s, color 1.5s" }}>
+    <div style={{ minHeight: "100vh", background: mc.bg, color: "var(--ink)", fontFamily: "'DM Mono',monospace", transition: "background 1.5s, color 1.5s" }}>
       <style>{CSS}</style>
 
       {xpPops.map(function(p) {
@@ -572,13 +591,13 @@ export default function Forge() {
 
       <header style={{ padding: "14px 16px 10px", borderBottom: "1px solid " + mc.border, background: mc.bg + "f0", backdropFilter: "blur(20px)", position: "sticky", top: 0, zIndex: 100, display: "flex", justifyContent: "space-between", alignItems: "flex-start", transition: "all 1.5s" }}>
         <div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 34, letterSpacing: "0.12em", color: "#e7e5e4", lineHeight: 1 }}>FORGE</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 34, letterSpacing: "0.12em", color: "var(--ink)", lineHeight: 1 }}>FORGE</div>
           <div style={{ fontSize: 9, color: mc.accent, letterSpacing: "0.2em", marginTop: 2, opacity: 0.7, transition: "color 1.5s" }}>{mc.label}</div>
         </div>
         <div style={{ textAlign: "right" }}>
           <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: "0.15em", color: level.color }}>{level.name}</div>
-          <div style={{ fontSize: 9, color: "#9a928c", letterSpacing: "0.08em" }}>{S.totalXP.toLocaleString() + " XP · DAY " + S.dayCount}</div>
-          <div style={{ fontSize: 9, color: "#857d78", letterSpacing: "0.08em" }}>{"STREAK " + S.streak}</div>
+          <div style={{ fontSize: 9, color: "var(--faint)", letterSpacing: "0.08em" }}>{S.totalXP.toLocaleString() + " XP · DAY " + S.dayCount}</div>
+          <div style={{ fontSize: 9, color: "var(--faint)", letterSpacing: "0.08em" }}>{"STREAK " + S.streak}</div>
         </div>
       </header>
 
@@ -586,19 +605,19 @@ export default function Forge() {
         <div style={{ background: mc.cardBg, borderBottom: "1px solid " + mc.border, padding: "6px 14px", display: "flex", gap: 10, overflowX: "auto", transition: "all 1.5s" }}>
           {S.missions.map(function(m) {
             var d = daysUntil(m.date);
-            return <div key={m.id} style={{ display: "inline-flex", alignItems: "center", fontSize: 10, color: "#78716c", background: mc.bg, border: "1px solid " + mc.border, borderRadius: 99, padding: "3px 10px", whiteSpace: "nowrap", flexShrink: 0 }}>{m.emoji + " " + m.name + " "}<span style={{ color: d < 30 ? "#ef4444" : mc.accent, marginLeft: 6 }}>{d < 0 ? "PAST" : d + "d"}</span></div>;
+            return <div key={m.id} style={{ display: "inline-flex", alignItems: "center", fontSize: 10, color: "var(--soft)", background: mc.bg, border: "1px solid " + mc.border, borderRadius: 99, padding: "3px 10px", whiteSpace: "nowrap", flexShrink: 0 }}>{m.emoji + " " + m.name + " "}<span style={{ color: d < 30 ? "#ef4444" : mc.accent, marginLeft: 6 }}>{d < 0 ? "PAST" : d + "d"}</span></div>;
           })}
         </div>
       )}
 
       <nav style={{ display: "flex", borderBottom: "1px solid " + mc.border, background: mc.bg + "e8", position: "sticky", top: 62, zIndex: 99, transition: "all 1.5s" }}>
         {[["today", "TODAY"], ["goals", "GOALS"], ["log", "LOG"], ["intel", "INTEL"], ["me", "ME"]].map(function(item) {
-          return <button key={item[0]} onClick={function() { setView(item[0]); }} style={{ flex: 1, padding: "10px 4px", background: "none", border: "none", color: view === item[0] ? mc.accent : "#44403c", cursor: "pointer", fontFamily: "inherit", fontSize: 9, letterSpacing: "0.12em", borderBottom: view === item[0] ? "2px solid " + mc.accent : "none", transition: "color 0.3s" }}>{item[1]}</button>;
+          return <button key={item[0]} onClick={function() { setView(item[0]); }} style={{ flex: 1, padding: "10px 4px", background: "none", border: "none", color: view === item[0] ? mc.accent : "var(--faint)", cursor: "pointer", fontFamily: "inherit", fontSize: 9, letterSpacing: "0.12em", borderBottom: view === item[0] ? "2px solid " + mc.accent : "none", transition: "color 0.3s" }}>{item[1]}</button>;
         })}
       </nav>
 
       <main style={{ padding: 12, maxWidth: 600, margin: "0 auto", paddingBottom: 50 }}>
-        {view === "today"  && <TodayView S={S} week={week} checks={checks} comments={comments} doneToday={doneToday} allDoneToday={allDoneToday} momentum={momentum} drift={drift} resistance={resistance} selfBetrayal={selfBetrayal} stateScore={stateScore} contractDivergences={contractDivergences} mc={mc} openComment={openComment} setOpenComment={setOpenComment} toggleHabit={toggleHabit} saveComment={saveComment} advanceDay={advanceDay} setModal={setModal} runJarvis={runJarvis} mode={mode} collapseRisk={collapseRisk} patternMatch={patternMatch} setS={setS} />}
+        {view === "today"  && <TodayView night={night} hour={hour} toggleTheme={toggleTheme} S={S} week={week} checks={checks} comments={comments} doneToday={doneToday} allDoneToday={allDoneToday} momentum={momentum} drift={drift} resistance={resistance} selfBetrayal={selfBetrayal} stateScore={stateScore} contractDivergences={contractDivergences} mc={mc} openComment={openComment} setOpenComment={setOpenComment} toggleHabit={toggleHabit} saveComment={saveComment} advanceDay={advanceDay} setModal={setModal} runJarvis={runJarvis} mode={mode} collapseRisk={collapseRisk} patternMatch={patternMatch} setS={setS} />}
         {view === "goals"  && <GoalsView S={S} mc={mc} toggleGoalItem={toggleGoalItem} refreshFocus={refreshFocus} removeGoal={function(gid) { setS(function(s) { return Object.assign({}, s, { goals: s.goals.filter(function(g) { return g.id !== gid; }) }); }); }} setModal={setModal} />}
         {view === "log"    && <LogView S={S} mc={mc} setModal={setModal} />}
         {view === "intel"  && <IntelView S={S} mc={mc} momentum={momentum} drift={drift} resistance={resistance} selfBetrayal={selfBetrayal} stateScore={stateScore} contractDivergences={contractDivergences} runJarvis={runJarvis} jarvisLoading={jarvisLoading} mode={mode} collapseRisk={collapseRisk} patternMatch={patternMatch} />}
@@ -629,22 +648,22 @@ function TodayView(props) {
     return (
       <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
         <div style={{ background:"rgba(96,165,250,0.04)", border:"1px solid rgba(96,165,250,0.15)", borderRadius:8, padding:"14px 16px" }}>
-          <div style={{ fontSize:9, color:"#60a5fa", letterSpacing:"0.2em", marginBottom:8 }}>STABILIZATION PROTOCOL ACTIVE</div>
-          <div style={{ fontSize:12, color:"#78716c", lineHeight:1.8 }}>Current behavioral pattern resembles previous destabilization sequence. System complexity temporarily reduced until execution stability returns.</div>
-          {patternMatch && <div style={{ fontSize:10, color:"#9a928c", marginTop:8, lineHeight:1.6, borderLeft:"2px solid rgba(96,165,250,0.2)", paddingLeft:10 }}>{"Last similar pattern: "+patternMatch.date+" (score "+patternMatch.score+")"}</div>}
+          <div style={{ fontSize:9, color:"var(--info)", letterSpacing:"0.2em", marginBottom:8 }}>STABILIZATION PROTOCOL ACTIVE</div>
+          <div style={{ fontSize:12, color:"var(--soft)", lineHeight:1.8 }}>Current behavioral pattern resembles previous destabilization sequence. System complexity temporarily reduced until execution stability returns.</div>
+          {patternMatch && <div style={{ fontSize:10, color:"var(--faint)", marginTop:8, lineHeight:1.6, borderLeft:"2px solid rgba(96,165,250,0.2)", paddingLeft:10 }}>{"Last similar pattern: "+patternMatch.date+" (score "+patternMatch.score+")"}</div>}
         </div>
         <div style={{ background:mc.cardBg, border:"1px solid "+mc.border, borderRadius:10, padding:14 }}>
-          <div style={{ fontSize:9, letterSpacing:"0.2em", color:"#9a928c", marginBottom:12 }}>GROUND YOURSELF. NOTHING ELSE.</div>
+          <div style={{ fontSize:9, letterSpacing:"0.2em", color:"var(--faint)", marginBottom:12 }}>GROUND YOURSELF. NOTHING ELSE.</div>
           <div style={{ display:"flex", flexDirection:"column", gap:5 }}>
             {STABILIZATION_HABITS.map(function(h) {
               var done = !!checks[h.id];
               return (
                 <div key={h.id} onClick={function(){ toggleHabit(h.id); }} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 10px", borderRadius:7, border:"1px solid "+(done?mc.accent+"33":mc.border), background:done?mc.accent+"06":mc.bg, cursor:"pointer" }}>
-                  <div style={{ width:16,height:16,borderRadius:3,border:"1px solid "+(done?mc.accent:"#292524"),background:done?mc.accent:"transparent",display:"flex",alignItems:"center",justifyContent:"center",fontSize:9,color:"#000",flexShrink:0 }}>{done?"✓":""}</div>
+                  <div style={{ width:16,height:16,borderRadius:3,border:"1px solid "+(done?mc.accent:"var(--line)"),background:done?mc.accent:"transparent",display:"flex",alignItems:"center",justifyContent:"center",fontSize:9,color:"#000",flexShrink:0 }}>{done?"✓":""}</div>
                   <div style={{ fontSize:16 }}>{h.icon}</div>
                   <div style={{ flex:1 }}>
-                    <div style={{ fontSize:12, color:done?mc.accent:"#e7e5e4" }}>{h.label}</div>
-                    <div style={{ fontSize:9, color:"#857d78", marginTop:1 }}>{h.desc}</div>
+                    <div style={{ fontSize:12, color:done?mc.accent:"var(--ink)" }}>{h.label}</div>
+                    <div style={{ fontSize:9, color:"var(--faint)", marginTop:1 }}>{h.desc}</div>
                   </div>
                 </div>
               );
@@ -652,7 +671,7 @@ function TodayView(props) {
           </div>
           <button onClick={advanceDay} style={{ marginTop:12, width:"100%", padding:10, background:mc.accent+"11", border:"1px solid "+mc.accent+"33", borderRadius:7, color:mc.accent, fontSize:10, letterSpacing:"0.12em", cursor:"pointer", fontFamily:"inherit" }}>NEXT DAY</button>
         </div>
-        <div style={{ fontSize:9, color:"#857d78", textAlign:"center", letterSpacing:"0.08em", lineHeight:1.8 }}>Goal creation and system changes are disabled. Execute the five above. That is enough.</div>
+        <div style={{ fontSize:9, color:"var(--faint)", textAlign:"center", letterSpacing:"0.08em", lineHeight:1.8 }}>Goal creation and system changes are disabled. Execute the five above. That is enough.</div>
       </div>
     );
   }
@@ -660,25 +679,36 @@ function TodayView(props) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
 
+      <Scene night={props.night} hour={props.hour} habits={S.habits} checks={checks} name={S.username} onToggle={props.toggleTheme} />
       {collapseRisk.score > 0 && collapseRisk.phase !== "stable" && (
         <div style={{ background: isWatch?"rgba(251,146,60,0.04)":"rgba(120,113,108,0.04)", border:"1px solid "+(isWatch?"rgba(251,146,60,0.2)":"rgba(120,113,108,0.15)"), borderRadius:8, padding:"12px 14px" }}>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-            <div style={{ fontSize:9, color:isWatch?"#fb923c":"#78716c", letterSpacing:"0.15em" }}>{"COLLAPSE RISK — "+collapseRisk.score+" — "+collapseRisk.phase.toUpperCase()}</div>
+            <div style={{ fontSize:9, color:isWatch?"#fb923c":"var(--soft)", letterSpacing:"0.15em" }}>{"COLLAPSE RISK — "+collapseRisk.score+" — "+collapseRisk.phase.toUpperCase()}</div>
             {(isWatch||isDrift) && S.awarenessAcknowledged !== td && (
-              <button onClick={function(){ setS(function(s){ return Object.assign({},s,{awarenessAcknowledged:td}); }); }} style={{ padding:"3px 8px", background:"transparent", border:"1px solid rgba(120,113,108,0.3)", borderRadius:4, color:"#78716c", fontSize:8, cursor:"pointer", fontFamily:"inherit", letterSpacing:"0.1em" }}>I SEE IT</button>
+              <button onClick={function(){ setS(function(s){ return Object.assign({},s,{awarenessAcknowledged:td}); }); }} style={{ padding:"3px 8px", background:"transparent", border:"1px solid rgba(120,113,108,0.3)", borderRadius:4, color:"var(--soft)", fontSize:8, cursor:"pointer", fontFamily:"inherit", letterSpacing:"0.1em" }}>I SEE IT</button>
             )}
           </div>
-          {collapseRisk.signals.slice(0,2).map(function(sig,i){ return <div key={i} style={{ fontSize:10, color:"#9a928c", lineHeight:1.6, marginBottom:2 }}>{sig}</div>; })}
-          {patternMatch && <div style={{ fontSize:9, color:"#9a928c", marginTop:6, borderLeft:"2px solid rgba(120,113,108,0.2)", paddingLeft:8, lineHeight:1.6 }}>{"Pattern resembles destabilization sequence from "+patternMatch.date+"."}</div>}
+          {collapseRisk.signals.slice(0,2).map(function(sig,i){ return <div key={i} style={{ fontSize:10, color:"var(--faint)", lineHeight:1.6, marginBottom:2 }}>{sig}</div>; })}
+          {patternMatch && <div style={{ fontSize:9, color:"var(--faint)", marginTop:6, borderLeft:"2px solid rgba(120,113,108,0.2)", paddingLeft:8, lineHeight:1.6 }}>{"Pattern resembles destabilization sequence from "+patternMatch.date+"."}</div>}
         </div>
       )}
 
       {contractDivergences.length > 0 && (
         <div onClick={function() { setModal("contracts"); }} style={{ background: "rgba(239,68,68,0.04)", border: "1px solid rgba(239,68,68,0.15)", borderRadius: 8, padding: "10px 14px", cursor: "pointer" }}>
           <div style={{ fontSize: 9, color: "#ef4444", letterSpacing: "0.15em", marginBottom: 4 }}>{"CONTRACT DIVERGENCE — " + contractDivergences.length + " PATTERN" + (contractDivergences.length > 1 ? "S" : "")}</div>
-          <div style={{ fontSize: 11, color: "#78716c", lineHeight: 1.6 }}>{contractDivergences[0].note}</div>
+          <div style={{ fontSize: 11, color: "var(--soft)", lineHeight: 1.6 }}>{contractDivergences[0].note}</div>
         </div>
       )}
+
+      <Tiles night={props.night} habits={S.habits.filter(function(h) { return h.id !== "water"; })} checks={checks} comments={comments} history={S.history} today={td} toggleHabit={toggleHabit} saveComment={saveComment} />
+      {allDoneToday && <div style={{ textAlign: "center", fontSize: 12, color: mc.accent, letterSpacing: "0.08em" }}>ALL DIRECTIVES COMPLETE</div>}
+      {S.habits.some(function(h) { return h.id === "water"; }) && <Water S={S} setS={setS} checks={checks} toggleHabit={toggleHabit} today={td} />}
+      <Ledger night={props.night} comments={comments} saveComment={saveComment} history={S.history} today={td} />
+      <DayPlan S={S} setS={setS} checks={checks} toggleHabit={toggleHabit} mc={mc} today={td} />
+        <div style={{ display: "flex", gap: 8, marginTop: 2 }}>
+          <button onClick={advanceDay} style={{ flex: 1, padding: 11, background: mc.accent + "11", border: "1px solid " + mc.accent + "33", borderRadius: 7, color: mc.accent, fontSize: 10, letterSpacing: "0.12em", cursor: "pointer", fontFamily: "inherit" }}>NEXT DAY</button>
+          <button onClick={function() { setModal("grace"); }} style={{ padding: "11px 14px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, letterSpacing: "0.1em", cursor: "pointer", fontFamily: "inherit" }}>MISSED DAY</button>
+        </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
         <PsychBar label="MOMENTUM" value={momentum} color={momentum > 60 ? "#10b981" : momentum > 35 ? mc.accent : "#ef4444"} mc={mc} />
@@ -687,56 +717,15 @@ function TodayView(props) {
         <PsychBar label="SELF-BETRAYAL" value={selfBetrayal} color={selfBetrayal > 60 ? "#ef4444" : selfBetrayal > 30 ? mc.accent : "#10b981"} mc={mc} invert />
       </div>
 
-      <DayPlan S={S} setS={setS} checks={checks} toggleHabit={toggleHabit} mc={mc} today={td} />
-
-      <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-          <span style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c" }}>{"DIRECTIVES — WEEK " + week}</span>
-          <span style={{ fontSize: 11, color: allDoneToday ? mc.accent : "#44403c" }}>{doneToday + "/" + S.habits.length}</span>
-        </div>
-        {allDoneToday && <div style={{ background: mc.accent + "11", border: "1px solid " + mc.accent + "33", borderRadius: 6, padding: "8px 10px", fontSize: 10, color: mc.accent, letterSpacing: "0.06em", marginBottom: 10 }}>ALL DIRECTIVES COMPLETE</div>}
-        <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-          {S.habits.map(function(h) {
-            var done = !!checks[h.id];
-            var isOpen = openComment === h.id;
-            return (
-              <div key={h.id} style={{ display: "flex", flexDirection: "column", padding: "9px 10px", borderRadius: 7, border: "1px solid " + (done ? mc.accent + "22" : mc.border), background: done ? mc.accent + "06" : mc.bg, cursor: "pointer", borderLeft: done ? "2px solid " + mc.accent : "2px solid transparent", transition: "all 0.2s" }}>
-                <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }} onClick={function() { toggleHabit(h.id); }}>
-                  <div style={{ width: 17, height: 17, borderRadius: 3, border: "1px solid " + (done ? mc.accent : "#292524"), background: done ? mc.accent : "transparent", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, color: "#000", fontWeight: "bold", flexShrink: 0, marginTop: 1 }}>{done ? "✓" : ""}</div>
-                  <div style={{ fontSize: 15, flexShrink: 0, marginTop: 0 }}>{h.icon}</div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 12, fontWeight: 500, color: done ? mc.accent : "#e7e5e4" }}>{h.label}</div>
-                    <div style={{ fontSize: 9, color: "#857d78", marginTop: 1, lineHeight: 1.5 }}>{h.desc}</div>
-                  </div>
-                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: done ? mc.accent : "#1f1f1d", flexShrink: 0 }}>{"+" + h.xp}</div>
-                </div>
-                <div style={{ paddingLeft: 36, marginTop: 5 }}>
-                  <button onClick={function(e) { e.stopPropagation(); setOpenComment(isOpen ? null : h.id); }} style={{ background: "none", border: "none", color: "#857d78", fontSize: 9, cursor: "pointer", fontFamily: "inherit", letterSpacing: "0.06em", padding: 0 }}>
-                    {comments[h.id] ? (isOpen ? "close" : "note *") : (isOpen ? "close" : "add note")}
-                  </button>
-                  {isOpen && (
-                    <textarea value={comments[h.id] || ""} onChange={function(e) { saveComment(h.id, e.target.value); }} onClick={function(e) { e.stopPropagation(); }} placeholder="Be honest. The mirror only works if you stop performing for it." style={{ width: "100%", marginTop: 5, padding: "8px 10px", background: mc.bg, border: "1px solid " + mc.border, borderRadius: 5, color: "#78716c", fontSize: 10, fontFamily: "inherit", outline: "none", resize: "none", height: 56, lineHeight: 1.6 }} />
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-          <button onClick={advanceDay} style={{ flex: 1, padding: 11, background: mc.accent + "11", border: "1px solid " + mc.accent + "33", borderRadius: 7, color: mc.accent, fontSize: 10, letterSpacing: "0.12em", cursor: "pointer", fontFamily: "inherit" }}>NEXT DAY</button>
-          <button onClick={function() { setModal("grace"); }} style={{ padding: "11px 14px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 7, color: "#9a928c", fontSize: 10, letterSpacing: "0.1em", cursor: "pointer", fontFamily: "inherit" }}>MISSED DAY</button>
-        </div>
-      </div>
-
-      <button onClick={function() { runJarvis("daily check-in"); }} style={{ padding: 13, background: "rgba(96,165,250,0.04)", border: "1px solid rgba(96,165,250,0.12)", borderRadius: 8, color: "#60a5fa", fontSize: 10, letterSpacing: "0.12em", cursor: "pointer", fontFamily: "inherit", width: "100%", animation: "pulseGlow 4s ease infinite" }}>
+      <button onClick={function() { runJarvis("daily check-in"); }} style={{ padding: 13, background: "rgba(96,165,250,0.04)", border: "1px solid rgba(96,165,250,0.12)", borderRadius: 8, color: "var(--info)", fontSize: 10, letterSpacing: "0.12em", cursor: "pointer", fontFamily: "inherit", width: "100%", animation: "pulseGlow 4s ease infinite" }}>
         CALL JARVIS
       </button>
 
       {S.missions.length > 0 && (
         <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-            <span style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c" }}>MISSIONS</span>
-            <button onClick={function() { setModal("mission"); }} style={{ padding: "4px 8px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 4, color: "#9a928c", fontSize: 9, cursor: "pointer", fontFamily: "inherit" }}>+ ADD</button>
+            <span style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)" }}>MISSIONS</span>
+            <button onClick={function() { setModal("mission"); }} style={{ padding: "4px 8px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 4, color: "var(--faint)", fontSize: 9, cursor: "pointer", fontFamily: "inherit" }}>+ ADD</button>
           </div>
           {S.missions.map(function(m) {
             var d = daysUntil(m.date);
@@ -744,8 +733,8 @@ function TodayView(props) {
               <div key={m.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 0", borderBottom: "1px solid " + mc.border }}>
                 <div style={{ fontSize: 20 }}>{m.emoji}</div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 12, color: "#e7e5e4" }}>{m.name}</div>
-                  <div style={{ fontSize: 9, color: "#9a928c", fontStyle: "italic", marginTop: 1 }}>{'"' + m.why + '"'}</div>
+                  <div style={{ fontSize: 12, color: "var(--ink)" }}>{m.name}</div>
+                  <div style={{ fontSize: 9, color: "var(--faint)", fontStyle: "italic", marginTop: 1 }}>{'"' + m.why + '"'}</div>
                 </div>
                 <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: d < 30 ? "#ef4444" : mc.accent }}>{d < 0 ? "PAST" : d + "d"}</div>
               </div>
@@ -754,7 +743,7 @@ function TodayView(props) {
         </div>
       )}
       {S.missions.length === 0 && (
-        <button onClick={function() { setModal("mission"); }} style={{ padding: 11, background: "transparent", border: "1px dashed " + mc.border, borderRadius: 8, color: "#857d78", fontSize: 10, letterSpacing: "0.1em", cursor: "pointer", fontFamily: "inherit", width: "100%" }}>+ ADD MISSION</button>
+        <button onClick={function() { setModal("mission"); }} style={{ padding: 11, background: "transparent", border: "1px dashed " + mc.border, borderRadius: 8, color: "var(--faint)", fontSize: 10, letterSpacing: "0.1em", cursor: "pointer", fontFamily: "inherit", width: "100%" }}>+ ADD MISSION</button>
       )}
     </div>
   );
@@ -766,7 +755,7 @@ function PsychBar(props) {
   return (
     <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 8, padding: "10px 12px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-        <span style={{ fontSize: 8, letterSpacing: "0.15em", color: "#9a928c" }}>{label}</span>
+        <span style={{ fontSize: 8, letterSpacing: "0.15em", color: "var(--faint)" }}>{label}</span>
         <span style={{ fontSize: 10, color: color, fontFamily: "'Bebas Neue',sans-serif" }}>{value}</span>
       </div>
       <div style={{ height: 4, background: "rgba(255,255,255,0.04)", borderRadius: 99, overflow: "hidden" }}>
@@ -787,10 +776,10 @@ function GoalsView(props) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c" }}>AI GOAL EXPANDER</span>
+        <span style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)" }}>AI GOAL EXPANDER</span>
         <button onClick={function() { setModal("goal"); }} style={{ padding: "8px 14px", background: mc.accent + "11", border: "1px solid " + mc.accent + "33", borderRadius: 6, color: mc.accent, fontSize: 10, letterSpacing: "0.1em", cursor: "pointer", fontFamily: "inherit" }}>+ NEW GOAL</button>
       </div>
-      {S.goals.length === 0 && <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: "20px 14px", textAlign: "center", fontSize: 11, color: "#857d78" }}>No goals. Add one and JARVIS builds the plan.</div>}
+      {S.goals.length === 0 && <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: "20px 14px", textAlign: "center", fontSize: 11, color: "var(--faint)" }}>No goals. Add one and JARVIS builds the plan.</div>}
       {S.goals.map(function(g) {
         var done = Object.values(g.checks || {}).filter(Boolean).length;
         var total = (g.plan || []).length;
@@ -800,27 +789,27 @@ function GoalsView(props) {
           <div key={g.id} style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }} onClick={function() { setActiveGoal(isActive ? null : g.id); }}>
               <div>
-                <div style={{ fontSize: 13, color: "#e7e5e4", fontWeight: 500 }}>{g.name}</div>
-                <div style={{ fontSize: 9, color: "#9a928c", marginTop: 2 }}>{g.description}</div>
+                <div style={{ fontSize: 13, color: "var(--ink)", fontWeight: 500 }}>{g.name}</div>
+                <div style={{ fontSize: 9, color: "var(--faint)", marginTop: 2 }}>{g.description}</div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <div style={{ fontSize: 10, color: pct >= 70 ? "#10b981" : mc.accent }}>{done + "/" + total}</div>
-                <div style={{ fontSize: 11, color: "#9a928c" }}>{isActive ? "▲" : "▼"}</div>
+                <div style={{ fontSize: 11, color: "var(--faint)" }}>{isActive ? "▲" : "▼"}</div>
               </div>
             </div>
             {!g.planLoading && total > 0 && <div style={{ marginTop: 8, height: 3, background: "rgba(255,255,255,0.04)", borderRadius: 99, overflow: "hidden" }}><div style={{ height: "100%", width: pct + "%", background: pct >= 70 ? "#10b981" : mc.accent, borderRadius: 99, transition: "width 0.5s" }} /></div>}
             {isActive && (
               <div style={{ marginTop: 14 }}>
-                {g.planLoading ? <div style={{ color: "#9a928c", fontSize: 12, padding: "10px 0" }}>Generating plan...</div> : (
+                {g.planLoading ? <div style={{ color: "var(--faint)", fontSize: 12, padding: "10px 0" }}>Generating plan...</div> : (
                   <div>
                     <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
                       {[["plan", "FULL PLAN"], ["today", "TODAY"]].map(function(t) {
                         return <button key={t[0]} onClick={function() { setTab(t[0]); }} style={{ padding: "5px 10px", background: tab === t[0] ? mc.accent + "11" : "transparent", border: "1px solid " + (tab === t[0] ? mc.accent + "33" : mc.border), borderRadius: 5, color: tab === t[0] ? mc.accent : "#44403c", fontSize: 9, cursor: "pointer", fontFamily: "inherit", letterSpacing: "0.1em" }}>{t[1]}</button>;
                       })}
-                      <button onClick={function() { refreshFocus(g.id); }} style={{ padding: "5px 10px", background: "transparent", border: "1px solid rgba(96,165,250,0.2)", borderRadius: 5, color: "#60a5fa", fontSize: 9, cursor: "pointer", fontFamily: "inherit", marginLeft: "auto" }}>{g.dailyFocusLoading ? "..." : "REFRESH"}</button>
+                      <button onClick={function() { refreshFocus(g.id); }} style={{ padding: "5px 10px", background: "transparent", border: "1px solid rgba(96,165,250,0.2)", borderRadius: 5, color: "var(--info)", fontSize: 9, cursor: "pointer", fontFamily: "inherit", marginLeft: "auto" }}>{g.dailyFocusLoading ? "..." : "REFRESH"}</button>
                     </div>
                     {tab === "plan" && <GoalItems items={g.plan || []} checks={g.checks || {}} onToggle={function(id) { toggleGoalItem(g.id, id); }} mc={mc} />}
-                    {tab === "today" && (g.dailyFocus ? <GoalItems items={g.dailyFocus} checks={g.checks || {}} onToggle={function(id) { toggleGoalItem(g.id, id); }} mc={mc} /> : <div style={{ fontSize: 11, color: "#857d78", padding: "8px 0" }}>Hit REFRESH for today adjusted focus.</div>)}
+                    {tab === "today" && (g.dailyFocus ? <GoalItems items={g.dailyFocus} checks={g.checks || {}} onToggle={function(id) { toggleGoalItem(g.id, id); }} mc={mc} /> : <div style={{ fontSize: 11, color: "var(--faint)", padding: "8px 0" }}>Hit REFRESH for today adjusted focus.</div>)}
                   </div>
                 )}
                 <button onClick={function() { removeGoal(g.id); }} style={{ marginTop: 12, width: "100%", padding: 9, background: "transparent", border: "1px solid #7f1d1d", borderRadius: 7, color: "#f87171", fontSize: 9, cursor: "pointer", fontFamily: "inherit", letterSpacing: "0.1em" }}>REMOVE GOAL</button>
@@ -842,15 +831,15 @@ function GoalItems(props) {
       {Object.entries(grouped).map(function(entry) {
         return (
           <div key={entry[0]}>
-            <div style={{ fontSize: 8, color: "#9a928c", letterSpacing: "0.2em", marginBottom: 6, paddingBottom: 4, borderBottom: "1px solid " + mc.border }}>{entry[0].toUpperCase()}</div>
+            <div style={{ fontSize: 8, color: "var(--faint)", letterSpacing: "0.2em", marginBottom: 6, paddingBottom: 4, borderBottom: "1px solid " + mc.border }}>{entry[0].toUpperCase()}</div>
             {entry[1].map(function(item) {
               var done = !!checks[item.id];
               return (
                 <div key={item.id} onClick={function() { onToggle(item.id); }} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "8px 0", borderBottom: "1px solid " + mc.border, cursor: "pointer", opacity: done ? 0.4 : 1 }}>
-                  <div style={{ width: 16, height: 16, borderRadius: 3, border: "1px solid " + (done ? mc.accent : "#292524"), background: done ? mc.accent : "transparent", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, color: "#000", flexShrink: 0, marginTop: 1 }}>{done ? "✓" : ""}</div>
+                  <div style={{ width: 16, height: 16, borderRadius: 3, border: "1px solid " + (done ? mc.accent : "var(--line)"), background: done ? mc.accent : "transparent", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, color: "#000", flexShrink: 0, marginTop: 1 }}>{done ? "✓" : ""}</div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 11, color: done ? "#78716c" : "#d6d3d1", textDecoration: done ? "line-through" : "none", lineHeight: 1.5 }}>{item.task}</div>
-                    <div style={{ fontSize: 9, color: "#9a928c", marginTop: 2, fontStyle: "italic" }}>{item.note}</div>
+                    <div style={{ fontSize: 11, color: done ? "var(--soft)" : "var(--ink)", textDecoration: done ? "line-through" : "none", lineHeight: 1.5 }}>{item.task}</div>
+                    <div style={{ fontSize: 9, color: "var(--faint)", marginTop: 2, fontStyle: "italic" }}>{item.note}</div>
                   </div>
                 </div>
               );
@@ -869,14 +858,14 @@ function LogView(props) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c" }}>MISSION LOG</span>
+        <span style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)" }}>MISSION LOG</span>
         <div style={{ display: "flex", gap: 6 }}>
           {[["weekly", "WEEK"], ["photo", "PHOTO"], ["body", "BODY"]].map(function(item) {
-            return <button key={item[0]} onClick={function() { setModal(item[0]); }} style={{ padding: "4px 8px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 4, color: "#9a928c", fontSize: 9, cursor: "pointer", fontFamily: "inherit" }}>{item[1]}</button>;
+            return <button key={item[0]} onClick={function() { setModal(item[0]); }} style={{ padding: "4px 8px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 4, color: "var(--faint)", fontSize: 9, cursor: "pointer", fontFamily: "inherit" }}>{item[1]}</button>;
           })}
         </div>
       </div>
-      {entries.length === 0 && <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 20, textAlign: "center", fontSize: 11, color: "#857d78" }}>No entries yet.</div>}
+      {entries.length === 0 && <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 20, textAlign: "center", fontSize: 11, color: "var(--faint)" }}>No entries yet.</div>}
       {entries.map(function(entry) {
         var date=entry[0], data=entry[1];
         var done = S.habits.filter(function(h) { return data.checks && data.checks[h.id]; }).length;
@@ -885,16 +874,16 @@ function LogView(props) {
         return (
           <div key={date} style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 8, padding: "10px 12px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: hasComments ? 8 : 0 }}>
-              <div style={{ fontSize: 10, color: "#9a928c", width: 82, flexShrink: 0 }}>{date}</div>
-              <div style={{ flex: 1, height: 4, background: "rgba(255,255,255,0.04)", borderRadius: 99, overflow: "hidden" }}><div style={{ height: "100%", width: pct + "%", background: pct === 100 ? mc.accent : pct >= 50 ? "#3b82f6" : "#292524", borderRadius: 99 }} /></div>
-              <div style={{ fontSize: 10, color: "#9a928c", minWidth: 28, textAlign: "right" }}>{done + "/" + S.habits.length}</div>
+              <div style={{ fontSize: 10, color: "var(--faint)", width: 82, flexShrink: 0 }}>{date}</div>
+              <div style={{ flex: 1, height: 4, background: "rgba(255,255,255,0.04)", borderRadius: 99, overflow: "hidden" }}><div style={{ height: "100%", width: pct + "%", background: pct === 100 ? mc.accent : pct >= 50 ? "#3b82f6" : "var(--line)", borderRadius: 99 }} /></div>
+              <div style={{ fontSize: 10, color: "var(--faint)", minWidth: 28, textAlign: "right" }}>{done + "/" + S.habits.length}</div>
               <div style={{ fontSize: 10, color: mc.accent, minWidth: 40, textAlign: "right" }}>{"+" + (data.xpEarned || 0)}</div>
             </div>
             {hasComments && (
               <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
                 {Object.entries(data.comments || {}).filter(function(e) { return e[1]; }).map(function(e) {
                   var h = S.habits.find(function(x) { return x.id === e[0]; });
-                  return <div key={e[0]} style={{ fontSize: 10, color: "#9a928c", lineHeight: 1.6 }}><span style={{ color: "#57534e" }}>{(h ? h.icon + " " + h.label : "") + ":"}</span>{" " + e[1]}</div>;
+                  return <div key={e[0]} style={{ fontSize: 10, color: "var(--faint)", lineHeight: 1.6 }}><span style={{ color: "var(--faint)" }}>{(h ? h.icon + " " + h.label : "") + ":"}</span>{" " + e[1]}</div>;
                 })}
               </div>
             )}
@@ -903,14 +892,14 @@ function LogView(props) {
       })}
       {S.photoLog && S.photoLog.length > 0 && (
         <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
-          <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c", marginBottom: 10 }}>PROGRESS SNAPSHOTS</div>
+          <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 10 }}>PROGRESS SNAPSHOTS</div>
           {S.photoLog.slice().reverse().map(function(p, i) {
             return (
               <div key={i} style={{ display: "flex", gap: 10, padding: "8px 0", borderBottom: "1px solid " + mc.border, alignItems: "center" }}>
                 <div style={{ width: 36, height: 36, borderRadius: 6, background: mc.border, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, flexShrink: 0 }}>📸</div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 9, color: "#9a928c" }}>{"Fortnight " + p.fortnight + " · " + p.date}</div>
-                  <div style={{ fontSize: 11, color: "#d6d3d1", marginTop: 2 }}>{p.note || "No notes."}</div>
+                  <div style={{ fontSize: 9, color: "var(--faint)" }}>{"Fortnight " + p.fortnight + " · " + p.date}</div>
+                  <div style={{ fontSize: 11, color: "var(--ink)", marginTop: 2 }}>{p.note || "No notes."}</div>
                 </div>
               </div>
             );
@@ -933,7 +922,7 @@ function IntelView(props) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
-        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c", marginBottom: 12 }}>PSYCHOLOGICAL STATE</div>
+        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 12 }}>PSYCHOLOGICAL STATE</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
           <PsychBar label="MOMENTUM" value={momentum} color={momentum > 60 ? "#10b981" : momentum > 35 ? mc.accent : "#ef4444"} mc={mc} />
           <PsychBar label="DRIFT" value={drift} color={drift > 60 ? "#ef4444" : drift > 30 ? mc.accent : "#10b981"} mc={mc} invert />
@@ -941,11 +930,11 @@ function IntelView(props) {
           <PsychBar label="SELF-BETRAYAL" value={selfBetrayal} color={selfBetrayal > 60 ? "#ef4444" : selfBetrayal > 30 ? mc.accent : "#10b981"} mc={mc} invert />
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 10px", background: mc.bg, borderRadius: 6, border: "1px solid " + mc.border, marginBottom:6 }}>
-          <span style={{ fontSize: 9, color: "#9a928c", letterSpacing: "0.1em" }}>INFERRED MODE</span>
+          <span style={{ fontSize: 9, color: "var(--faint)", letterSpacing: "0.1em" }}>INFERRED MODE</span>
           <span style={{ fontSize: 9, color: mc.accent, letterSpacing: "0.15em", fontWeight: "bold" }}>{props.mode.toUpperCase()}</span>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 10px", background: mc.bg, borderRadius: 6, border: "1px solid " + mc.border }}>
-          <span style={{ fontSize: 9, color: "#9a928c", letterSpacing: "0.1em" }}>COLLAPSE RISK</span>
+          <span style={{ fontSize: 9, color: "var(--faint)", letterSpacing: "0.1em" }}>COLLAPSE RISK</span>
           <span style={{ fontSize: 9, color: props.collapseRisk&&props.collapseRisk.score>54?"#ef4444":props.collapseRisk&&props.collapseRisk.score>34?"#fb923c":"#10b981", letterSpacing: "0.15em" }}>{(props.collapseRisk?props.collapseRisk.score:0)+" / "+props.collapseRisk.phase.toUpperCase()}</span>
         </div>
       </div>
@@ -958,7 +947,7 @@ function IntelView(props) {
             return (
               <div key={d.contract} style={{ padding: "10px 0", borderBottom: "1px solid " + mc.border }}>
                 <div style={{ fontSize: 9, color: "#ef4444", letterSpacing: "0.1em", marginBottom: 4 }}>{"CONTRACT " + d.contract + ": " + (contract ? contract.short.toUpperCase() : "")}</div>
-                <div style={{ fontSize: 11, color: "#78716c", lineHeight: 1.6 }}>{d.note}</div>
+                <div style={{ fontSize: 11, color: "var(--soft)", lineHeight: 1.6 }}>{d.note}</div>
               </div>
             );
           })}
@@ -966,13 +955,13 @@ function IntelView(props) {
       )}
 
       <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
-        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c", marginBottom: 12 }}>BEHAVIORAL DATA</div>
+        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 12 }}>BEHAVIORAL DATA</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 4 }}>
           {[["DAYS LOGGED", hist.length], ["PERFECT DAYS", perfect], ["BEST STREAK", S.longestStreak + "d"], ["GRACE USED", S.graceDaysUsed + "/" + MAX_GRACE]].map(function(item) {
             return (
               <div key={item[0]} style={{ background: mc.bg, border: "1px solid " + mc.border, borderRadius: 7, padding: 10, textAlign: "center" }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: "#e7e5e4" }}>{item[1]}</div>
-                <div style={{ fontSize: 8, color: "#9a928c", letterSpacing: "0.12em", marginTop: 2 }}>{item[0]}</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: "var(--ink)" }}>{item[1]}</div>
+                <div style={{ fontSize: 8, color: "var(--faint)", letterSpacing: "0.12em", marginTop: 2 }}>{item[0]}</div>
               </div>
             );
           })}
@@ -980,23 +969,23 @@ function IntelView(props) {
       </div>
 
       <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
-        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c", marginBottom: 10 }}>CALL JARVIS</div>
+        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 10 }}>CALL JARVIS</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
           {[["Weekly Review", "weekly review"], ["Pattern Scan", "deep pattern analysis including comment language"], ["Trajectory", "behavioral trend projection — where does current trajectory lead in 30 days"]].map(function(item) {
-            return <button key={item[0]} onClick={function() { runJarvis(item[1]); }} disabled={jarvisLoading} style={{ padding: "8px 12px", background: "rgba(96,165,250,0.04)", border: "1px solid rgba(96,165,250,0.12)", borderRadius: 6, color: "#60a5fa", fontSize: 9, letterSpacing: "0.08em", cursor: "pointer", fontFamily: "inherit" }}>{item[0]}</button>;
+            return <button key={item[0]} onClick={function() { runJarvis(item[1]); }} disabled={jarvisLoading} style={{ padding: "8px 12px", background: "rgba(96,165,250,0.04)", border: "1px solid rgba(96,165,250,0.12)", borderRadius: 6, color: "var(--info)", fontSize: 9, letterSpacing: "0.08em", cursor: "pointer", fontFamily: "inherit" }}>{item[0]}</button>;
           })}
         </div>
         {S.jarvisInsights.length === 0 ? (
-          <div style={{ fontSize: 11, color: "#857d78", textAlign: "center", padding: "10px 0" }}>No analyses yet.</div>
+          <div style={{ fontSize: 11, color: "var(--faint)", textAlign: "center", padding: "10px 0" }}>No analyses yet.</div>
         ) : (
           S.jarvisInsights.map(function(ins, i) {
             return (
               <div key={i} style={{ padding: "12px 0", borderBottom: "1px solid " + mc.border }}>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
                   <div style={{ fontSize: 8, color: mc.accent, letterSpacing: "0.12em" }}>{ins.trigger.toUpperCase()}</div>
-                  <div style={{ fontSize: 8, color: "#857d78" }}>{ins.date + (ins.mode ? " · " + ins.mode.toUpperCase() : "")}</div>
+                  <div style={{ fontSize: 8, color: "var(--faint)" }}>{ins.date + (ins.mode ? " · " + ins.mode.toUpperCase() : "")}</div>
                 </div>
-                <div style={{ fontSize: 11, color: "#78716c", lineHeight: 1.8 }}>{ins.msg}</div>
+                <div style={{ fontSize: 11, color: "var(--soft)", lineHeight: 1.8 }}>{ins.msg}</div>
               </div>
             );
           })
@@ -1018,21 +1007,21 @@ function MeView(props) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 32, letterSpacing: "0.1em", color: "#e7e5e4", lineHeight: 1 }}>{S.username}</div>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 32, letterSpacing: "0.1em", color: "var(--ink)", lineHeight: 1 }}>{S.username}</div>
         <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: level.color, letterSpacing: "0.2em", marginTop: 4 }}>{level.name}</div>
-        <div style={{ fontSize: 9, color: "#9a928c", marginTop: 8 }}>{"XP: " + S.totalXP.toLocaleString() + " · Consistency: " + consPct + "% · Day: " + S.dayCount}</div>
+        <div style={{ fontSize: 9, color: "var(--faint)", marginTop: 8 }}>{"XP: " + S.totalXP.toLocaleString() + " · Consistency: " + consPct + "% · Day: " + S.dayCount}</div>
         <div style={{ marginTop: 10, height: 3, background: "rgba(255,255,255,0.04)", borderRadius: 99, overflow: "hidden" }}>
           <div style={{ height: "100%", width: consPct + "%", background: level.color, borderRadius: 99 }} />
         </div>
       </div>
 
       <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
-        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c", marginBottom: 10 }}>INTEGRITY CONTRACTS</div>
+        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 10 }}>INTEGRITY CONTRACTS</div>
         {INTEGRITY_CONTRACTS.map(function(c) {
           return (
             <div key={c.id} style={{ padding: "8px 0", borderBottom: "1px solid " + mc.border }}>
-              <div style={{ fontSize: 9, color: "#57534e", letterSpacing: "0.08em", marginBottom: 2 }}>{"#" + c.id + " — " + c.short.toUpperCase()}</div>
-              <div style={{ fontSize: 10, color: "#9a928c", lineHeight: 1.6 }}>{c.full}</div>
+              <div style={{ fontSize: 9, color: "var(--faint)", letterSpacing: "0.08em", marginBottom: 2 }}>{"#" + c.id + " — " + c.short.toUpperCase()}</div>
+              <div style={{ fontSize: 10, color: "var(--faint)", lineHeight: 1.6 }}>{c.full}</div>
             </div>
           );
         })}
@@ -1040,16 +1029,16 @@ function MeView(props) {
 
       <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-          <span style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c" }}>DIRECTIVES</span>
-          <button onClick={function() { setModal("habit"); }} style={{ padding: "4px 8px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 4, color: "#9a928c", fontSize: 9, cursor: "pointer", fontFamily: "inherit" }}>+ ADD</button>
+          <span style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)" }}>DIRECTIVES</span>
+          <button onClick={function() { setModal("habit"); }} style={{ padding: "4px 8px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 4, color: "var(--faint)", fontSize: 9, cursor: "pointer", fontFamily: "inherit" }}>+ ADD</button>
         </div>
         {S.habits.map(function(h) {
           return (
             <div key={h.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 0", borderBottom: "1px solid " + mc.border }}>
               <span style={{ fontSize: 15 }}>{h.icon}</span>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 11, color: "#d6d3d1" }}>{h.label}</div>
-                <div style={{ fontSize: 9, color: "#9a928c" }}>{"+" + h.xp + " XP" + (h.locked ? " · CORE" : "")}</div>
+                <div style={{ fontSize: 11, color: "var(--ink)" }}>{h.label}</div>
+                <div style={{ fontSize: 9, color: "var(--faint)" }}>{"+" + h.xp + " XP" + (h.locked ? " · CORE" : "")}</div>
               </div>
               {!h.locked && <button onClick={function() { setS(function(s) { return Object.assign({}, s, { habits: s.habits.filter(function(x) { return x.id !== h.id; }) }); }); }} style={{ padding: "3px 7px", background: "transparent", border: "1px solid #7f1d1d", borderRadius: 4, color: "#f87171", fontSize: 9, cursor: "pointer", fontFamily: "inherit" }}>X</button>}
             </div>
@@ -1058,21 +1047,21 @@ function MeView(props) {
       </div>
 
       <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
-        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c", marginBottom: 10 }}>SECURITY</div>
-        <button onClick={function() { setModal("pin"); }} style={{ padding: "9px 14px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 7, color: "#9a928c", fontSize: 10, letterSpacing: "0.1em", cursor: "pointer", fontFamily: "inherit" }}>{S.pin ? "CHANGE PIN" : "SET PIN"}</button>
+        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 10 }}>SECURITY</div>
+        <button onClick={function() { setModal("pin"); }} style={{ padding: "9px 14px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, letterSpacing: "0.1em", cursor: "pointer", fontFamily: "inherit" }}>{S.pin ? "CHANGE PIN" : "SET PIN"}</button>
         {S.pin && <button onClick={function() { setS(function(s) { return Object.assign({}, s, { pin: null }); }); }} style={{ marginLeft: 8, padding: "9px 14px", background: "transparent", border: "1px solid #7f1d1d", borderRadius: 7, color: "#f87171", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>REMOVE PIN</button>}
       </div>
 
       <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
-        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c", marginBottom: 10 }}>CROSS-DEVICE</div>
-        <div style={{ fontSize: 10, color: "#9a928c", lineHeight: 1.8, marginBottom: 12 }}>Config only — not progress. Each device runs independently.</div>
+        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 10 }}>CROSS-DEVICE</div>
+        <div style={{ fontSize: 10, color: "var(--faint)", lineHeight: 1.8, marginBottom: 12 }}>Config only — not progress. Each device runs independently.</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button onClick={function() { var cfg = { habits: S.habits, username: S.username, missions: S.missions }; if (navigator.clipboard) navigator.clipboard.writeText(JSON.stringify(cfg)); setExportDone(true); setTimeout(function() { setExportDone(false); }, 2000); }} style={{ padding: "9px 14px", background: mc.accent + "11", border: "1px solid " + mc.accent + "33", borderRadius: 7, color: mc.accent, fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>{exportDone ? "COPIED" : "COPY CONFIG"}</button>
-          <button onClick={function() { setShowImport(!showImport); }} style={{ padding: "9px 14px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 7, color: "#9a928c", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>IMPORT</button>
+          <button onClick={function() { setShowImport(!showImport); }} style={{ padding: "9px 14px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>IMPORT</button>
         </div>
         {showImport && (
           <div style={{ marginTop: 10 }}>
-            <textarea value={importTxt} onChange={function(e) { setImportTxt(e.target.value); }} placeholder="Paste config JSON here..." style={{ width: "100%", padding: "8px 10px", background: mc.bg, border: "1px solid " + mc.border, borderRadius: 6, color: "#d6d3d1", fontSize: 11, fontFamily: "inherit", outline: "none", height: 60, resize: "vertical" }} />
+            <textarea value={importTxt} onChange={function(e) { setImportTxt(e.target.value); }} placeholder="Paste config JSON here..." style={{ width: "100%", padding: "8px 10px", background: mc.bg, border: "1px solid " + mc.border, borderRadius: 6, color: "var(--ink)", fontSize: 11, fontFamily: "inherit", outline: "none", height: 60, resize: "vertical" }} />
             <button onClick={function() { try { var cfg = JSON.parse(importTxt); if (cfg.habits) { setS(function(s) { return Object.assign({}, s, { habits: cfg.habits, username: cfg.username || s.username, missions: cfg.missions || s.missions }); }); setShowImport(false); setImportTxt(""); } } catch(e) { alert("Invalid config."); } }} style={{ marginTop: 8, width: "100%", padding: 9, background: mc.accent + "11", border: "1px solid " + mc.accent + "33", borderRadius: 7, color: mc.accent, fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>APPLY</button>
           </div>
         )}
@@ -1087,7 +1076,7 @@ function MeView(props) {
             <div style={{ fontSize: 11, color: "#f87171", marginBottom: 10 }}>This wipes everything. No undo.</div>
             <div style={{ display: "flex", gap: 8 }}>
               <button onClick={function() { localStorage.removeItem(STORAGE_KEY); window.location.reload(); }} style={{ padding: "9px 14px", background: "transparent", border: "1px solid #7f1d1d", borderRadius: 7, color: "#f87171", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>YES, RESET</button>
-              <button onClick={function() { setConfirmReset(false); }} style={{ padding: "9px 14px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 7, color: "#9a928c", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
+              <button onClick={function() { setConfirmReset(false); }} style={{ padding: "9px 14px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
             </div>
           </div>
         )}
@@ -1103,17 +1092,17 @@ function JarvisModal(props) {
       <div style={{ background: "#0a0d12", border: "1px solid rgba(96,165,250,0.15)", borderRadius: 12, padding: 20, maxWidth: 480, width: "100%", maxHeight: "80vh", overflowY: "auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, paddingBottom: 12, borderBottom: "1px solid rgba(96,165,250,0.1)" }}>
           <div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, letterSpacing: "0.2em", color: "#60a5fa" }}>J.A.R.V.I.S</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, letterSpacing: "0.2em", color: "var(--info)" }}>J.A.R.V.I.S</div>
             <div style={{ fontSize: 8, color: "#1d4ed8", letterSpacing: "0.2em" }}>BEHAVIORAL INFERENCE ENGINE</div>
           </div>
-          {!props.loading && <button onClick={props.onClose} style={{ padding: "5px 10px", background: "transparent", border: "1px solid rgba(96,165,250,0.2)", borderRadius: 5, color: "#60a5fa", fontSize: 9, cursor: "pointer", fontFamily: "inherit" }}>DISMISS</button>}
+          {!props.loading && <button onClick={props.onClose} style={{ padding: "5px 10px", background: "transparent", border: "1px solid rgba(96,165,250,0.2)", borderRadius: 5, color: "var(--info)", fontSize: 9, cursor: "pointer", fontFamily: "inherit" }}>DISMISS</button>}
         </div>
         {props.loading ? (
-          <div style={{ color: "#9a928c", fontSize: 12, padding: "20px 0", display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ color: "var(--faint)", fontSize: 12, padding: "20px 0", display: "flex", alignItems: "center", gap: 10 }}>
             <span style={{ animation: "pulseGlow 1s ease infinite" }}>●</span> Analyzing patterns...
           </div>
         ) : (
-          <div style={{ fontSize: 12, color: "#93c5fd", lineHeight: 1.9, whiteSpace: "pre-wrap", fontFamily: "'DM Mono',monospace" }}>{props.text}<span style={{ animation: "blink 1s step-end infinite" }}>|</span></div>
+          <div style={{ fontSize: 12, color: "var(--info)", lineHeight: 1.9, whiteSpace: "pre-wrap", fontFamily: "'DM Mono',monospace" }}>{props.text}<span style={{ animation: "blink 1s step-end infinite" }}>|</span></div>
         )}
       </div>
     </div>
@@ -1131,9 +1120,9 @@ function ContractsModal(props) {
           return (
             <div key={d.contract} style={{ padding: "12px 0", borderBottom: "1px solid rgba(239,68,68,0.1)" }}>
               <div style={{ fontSize: 9, color: "#ef4444", letterSpacing: "0.12em", marginBottom: 6 }}>{"CONTRACT #" + d.contract}</div>
-              <div style={{ fontSize: 11, color: "#e7e5e4", marginBottom: 6, fontStyle: "italic" }}>{contract ? contract.short : ""}</div>
-              <div style={{ fontSize: 11, color: "#78716c", lineHeight: 1.7 }}>{d.note}</div>
-              {contract && <div style={{ fontSize: 10, color: "#9a928c", marginTop: 8, lineHeight: 1.6, borderLeft: "2px solid rgba(239,68,68,0.2)", paddingLeft: 10 }}>{contract.full}</div>}
+              <div style={{ fontSize: 11, color: "var(--ink)", marginBottom: 6, fontStyle: "italic" }}>{contract ? contract.short : ""}</div>
+              <div style={{ fontSize: 11, color: "var(--soft)", lineHeight: 1.7 }}>{d.note}</div>
+              {contract && <div style={{ fontSize: 10, color: "var(--faint)", marginTop: 8, lineHeight: 1.6, borderLeft: "2px solid rgba(239,68,68,0.2)", paddingLeft: 10 }}>{contract.full}</div>}
             </div>
           );
         })}
@@ -1149,8 +1138,8 @@ function WeeklyModal(props) {
   if (entries.length === 0) return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.9)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
       <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 12, padding: 20, maxWidth: 400, width: "100%" }}>
-        <div style={{ fontSize: 11, color: "#9a928c", textAlign: "center", padding: "20px 0" }}>Not enough data yet.</div>
-        <button onClick={props.onClose} style={{ width: "100%", padding: 9, background: "transparent", border: "1px solid " + mc.border, borderRadius: 7, color: "#9a928c", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CLOSE</button>
+        <div style={{ fontSize: 11, color: "var(--faint)", textAlign: "center", padding: "20px 0" }}>Not enough data yet.</div>
+        <button onClick={props.onClose} style={{ width: "100%", padding: 9, background: "transparent", border: "1px solid " + mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CLOSE</button>
       </div>
     </div>
   );
@@ -1162,13 +1151,13 @@ function WeeklyModal(props) {
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.9)", backdropFilter: "blur(12px)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
       <div style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 12, padding: 20, maxWidth: 400, width: "100%" }}>
-        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c", marginBottom: 16 }}>WEEKLY SCORECARD</div>
+        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 16 }}>WEEKLY SCORECARD</div>
         <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 16, padding: 12, background: mc.bg, borderRadius: 8, border: "1px solid " + mc.border }}>
           <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 52, color: gc, lineHeight: 1 }}>{grade}</div>
           <div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 26, color: "#e7e5e4" }}>{pct + "%"}</div>
-            <div style={{ fontSize: 9, color: "#9a928c", letterSpacing: "0.1em" }}>{"LAST " + entries.length + " DAYS"}</div>
-            <div style={{ fontSize: 9, color: "#9a928c", marginTop: 2 }}>{perfect + " perfect days"}</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 26, color: "var(--ink)" }}>{pct + "%"}</div>
+            <div style={{ fontSize: 9, color: "var(--faint)", letterSpacing: "0.1em" }}>{"LAST " + entries.length + " DAYS"}</div>
+            <div style={{ fontSize: 9, color: "var(--faint)", marginTop: 2 }}>{perfect + " perfect days"}</div>
           </div>
         </div>
         {S.habits.map(function(h) {
@@ -1176,12 +1165,12 @@ function WeeklyModal(props) {
           return (
             <div key={h.id} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
               <span style={{ fontSize: 13 }}>{h.icon}</span>
-              <div style={{ flex: 1, fontSize: 10, color: "#d6d3d1" }}>{h.label}</div>
+              <div style={{ flex: 1, fontSize: 10, color: "var(--ink)" }}>{h.label}</div>
               <div style={{ fontSize: 10, color: rate >= 70 ? "#10b981" : rate >= 40 ? mc.accent : "#ef4444", width: 36, textAlign: "right" }}>{rate + "%"}</div>
             </div>
           );
         })}
-        <button onClick={props.onClose} style={{ marginTop: 14, width: "100%", padding: 9, background: "transparent", border: "1px solid " + mc.border, borderRadius: 7, color: "#9a928c", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CLOSE</button>
+        <button onClick={props.onClose} style={{ marginTop: 14, width: "100%", padding: 9, background: "transparent", border: "1px solid " + mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CLOSE</button>
       </div>
     </div>
   );
@@ -1191,12 +1180,12 @@ function GraceModal(props) {
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.9)", backdropFilter: "blur(12px)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
       <div style={{ background: props.mc.cardBg, border: "1px solid " + props.mc.border, borderRadius: 12, padding: 20, maxWidth: 380, width: "100%" }}>
-        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c", marginBottom: 6 }}>WHY DID YOU MISS?</div>
-        <div style={{ fontSize: 10, color: "#9a928c", marginBottom: 16, lineHeight: 1.7 }}>{props.graceDaysLeft + " grace days remaining."}</div>
+        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 6 }}>WHY DID YOU MISS?</div>
+        <div style={{ fontSize: 10, color: "var(--faint)", marginBottom: 16, lineHeight: 1.7 }}>{props.graceDaysLeft + " grace days remaining."}</div>
         {GRACE_REASONS.map(function(r) {
-          return <button key={r.id} onClick={function() { props.onPick(r.id); }} style={{ display: "block", width: "100%", padding: 11, background: props.mc.bg, border: "1px solid " + (r.valid ? props.mc.border : "#7f1d1d"), borderRadius: 7, color: r.valid ? "#d6d3d1" : "#f87171", fontSize: 12, cursor: "pointer", fontFamily: "inherit", marginBottom: 7, textAlign: "left" }}>{r.label}</button>;
+          return <button key={r.id} onClick={function() { props.onPick(r.id); }} style={{ display: "block", width: "100%", padding: 11, background: props.mc.bg, border: "1px solid " + (r.valid ? props.mc.border : "#7f1d1d"), borderRadius: 7, color: r.valid ? "var(--ink)" : "#f87171", fontSize: 12, cursor: "pointer", fontFamily: "inherit", marginBottom: 7, textAlign: "left" }}>{r.label}</button>;
         })}
-        <button onClick={props.onClose} style={{ width: "100%", padding: 9, background: "transparent", border: "1px solid " + props.mc.border, borderRadius: 7, color: "#9a928c", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
+        <button onClick={props.onClose} style={{ width: "100%", padding: 9, background: "transparent", border: "1px solid " + props.mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
       </div>
     </div>
   );
@@ -1216,13 +1205,13 @@ function MissionModal(props) {
   var [n, setN] = useState(""); var [d, setD] = useState(""); var [w, setW] = useState(""); var [e, setE] = useState("🎯");
   return (
     <SimpleModal mc={props.mc} onClose={props.onClose}>
-      <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c", marginBottom: 16 }}>NEW MISSION</div>
+      <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 16 }}>NEW MISSION</div>
       {[["Name", n, setN, "Fashion Show"], ["Date YYYY-MM-DD", d, setD, "2027-02-01"], ["Why", w, setW, "This is what I am building for."], ["Emoji", e, setE, "🎯"]].map(function(f) {
-        return <div key={f[0]} style={{ marginBottom: 10 }}><div style={{ fontSize: 8, color: "#9a928c", letterSpacing: "0.15em", marginBottom: 4 }}>{f[0].toUpperCase()}</div><input value={f[1]} onChange={function(ev) { f[2](ev.target.value); }} placeholder={f[3]} style={{ width: "100%", padding: "8px 10px", background: props.mc.bg, border: "1px solid " + props.mc.border, borderRadius: 5, color: "#d6d3d1", fontSize: 11, fontFamily: "inherit", outline: "none" }} /></div>;
+        return <div key={f[0]} style={{ marginBottom: 10 }}><div style={{ fontSize: 8, color: "var(--faint)", letterSpacing: "0.15em", marginBottom: 4 }}>{f[0].toUpperCase()}</div><input value={f[1]} onChange={function(ev) { f[2](ev.target.value); }} placeholder={f[3]} style={{ width: "100%", padding: "8px 10px", background: props.mc.bg, border: "1px solid " + props.mc.border, borderRadius: 5, color: "var(--ink)", fontSize: 11, fontFamily: "inherit", outline: "none" }} /></div>;
       })}
       <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
         <button onClick={function() { if (n && d) props.onAdd(n, d, w, e); }} style={{ flex: 1, padding: 10, background: props.mc.accent + "11", border: "1px solid " + props.mc.accent + "33", borderRadius: 7, color: props.mc.accent, fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>ADD</button>
-        <button onClick={props.onClose} style={{ padding: "10px 14px", background: "transparent", border: "1px solid " + props.mc.border, borderRadius: 7, color: "#9a928c", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
+        <button onClick={props.onClose} style={{ padding: "10px 14px", background: "transparent", border: "1px solid " + props.mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
       </div>
     </SimpleModal>
   );
@@ -1232,13 +1221,13 @@ function HabitModal(props) {
   var [l, setL] = useState(""); var [ic, setIc] = useState("⚡"); var [x, setX] = useState("15");
   return (
     <SimpleModal mc={props.mc} onClose={props.onClose}>
-      <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c", marginBottom: 16 }}>NEW DIRECTIVE</div>
+      <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 16 }}>NEW DIRECTIVE</div>
       {[["Name", l, setL, "Cold Plunge"], ["Icon", ic, setIc, "⚡"], ["XP", x, setX, "15"]].map(function(f) {
-        return <div key={f[0]} style={{ marginBottom: 10 }}><div style={{ fontSize: 8, color: "#9a928c", letterSpacing: "0.15em", marginBottom: 4 }}>{f[0].toUpperCase()}</div><input value={f[1]} onChange={function(ev) { f[2](ev.target.value); }} placeholder={f[3]} style={{ width: "100%", padding: "8px 10px", background: props.mc.bg, border: "1px solid " + props.mc.border, borderRadius: 5, color: "#d6d3d1", fontSize: 11, fontFamily: "inherit", outline: "none" }} /></div>;
+        return <div key={f[0]} style={{ marginBottom: 10 }}><div style={{ fontSize: 8, color: "var(--faint)", letterSpacing: "0.15em", marginBottom: 4 }}>{f[0].toUpperCase()}</div><input value={f[1]} onChange={function(ev) { f[2](ev.target.value); }} placeholder={f[3]} style={{ width: "100%", padding: "8px 10px", background: props.mc.bg, border: "1px solid " + props.mc.border, borderRadius: 5, color: "var(--ink)", fontSize: 11, fontFamily: "inherit", outline: "none" }} /></div>;
       })}
       <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
         <button onClick={function() { if (l) props.onAdd(l, ic, x); }} style={{ flex: 1, padding: 10, background: props.mc.accent + "11", border: "1px solid " + props.mc.accent + "33", borderRadius: 7, color: props.mc.accent, fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>ADD</button>
-        <button onClick={props.onClose} style={{ padding: "10px 14px", background: "transparent", border: "1px solid " + props.mc.border, borderRadius: 7, color: "#9a928c", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
+        <button onClick={props.onClose} style={{ padding: "10px 14px", background: "transparent", border: "1px solid " + props.mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
       </div>
     </SimpleModal>
   );
@@ -1248,13 +1237,13 @@ function BodyModal(props) {
   var [w, setW] = useState(""); var [e, setE] = useState("7"); var [n, setN] = useState("");
   return (
     <SimpleModal mc={props.mc} onClose={props.onClose}>
-      <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c", marginBottom: 16 }}>BODY CHECK-IN</div>
+      <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 16 }}>BODY CHECK-IN</div>
       {[["Weight kg", w, setW, "72"], ["Energy 1-10", e, setE, "7"], ["Notes", n, setN, "Feeling leaner..."]].map(function(f) {
-        return <div key={f[0]} style={{ marginBottom: 10 }}><div style={{ fontSize: 8, color: "#9a928c", letterSpacing: "0.15em", marginBottom: 4 }}>{f[0].toUpperCase()}</div><input value={f[1]} onChange={function(ev) { f[2](ev.target.value); }} placeholder={f[3]} style={{ width: "100%", padding: "8px 10px", background: props.mc.bg, border: "1px solid " + props.mc.border, borderRadius: 5, color: "#d6d3d1", fontSize: 11, fontFamily: "inherit", outline: "none" }} /></div>;
+        return <div key={f[0]} style={{ marginBottom: 10 }}><div style={{ fontSize: 8, color: "var(--faint)", letterSpacing: "0.15em", marginBottom: 4 }}>{f[0].toUpperCase()}</div><input value={f[1]} onChange={function(ev) { f[2](ev.target.value); }} placeholder={f[3]} style={{ width: "100%", padding: "8px 10px", background: props.mc.bg, border: "1px solid " + props.mc.border, borderRadius: 5, color: "var(--ink)", fontSize: 11, fontFamily: "inherit", outline: "none" }} /></div>;
       })}
       <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
         <button onClick={function() { props.onLog(w, e, n); }} style={{ flex: 1, padding: 10, background: props.mc.accent + "11", border: "1px solid " + props.mc.accent + "33", borderRadius: 7, color: props.mc.accent, fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>LOG</button>
-        <button onClick={props.onClose} style={{ padding: "10px 14px", background: "transparent", border: "1px solid " + props.mc.border, borderRadius: 7, color: "#9a928c", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
+        <button onClick={props.onClose} style={{ padding: "10px 14px", background: "transparent", border: "1px solid " + props.mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
       </div>
     </SimpleModal>
   );
@@ -1264,14 +1253,14 @@ function GoalModal(props) {
   var [name, setName] = useState(""); var [desc, setDesc] = useState("");
   return (
     <SimpleModal mc={props.mc} onClose={props.onClose}>
-      <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c", marginBottom: 6 }}>NEW GOAL</div>
-      <div style={{ fontSize: 10, color: "#9a928c", marginBottom: 14, lineHeight: 1.7 }}>JARVIS generates a full actionable plan. Be specific.</div>
+      <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 6 }}>NEW GOAL</div>
+      <div style={{ fontSize: 10, color: "var(--faint)", marginBottom: 14, lineHeight: 1.7 }}>JARVIS generates a full actionable plan. Be specific.</div>
       {[["Goal", name, setName, "Build lean aesthetic body"], ["Context", desc, setDesc, "72kg, no gym, fashion show Feb 2027"]].map(function(f) {
-        return <div key={f[0]} style={{ marginBottom: 10 }}><div style={{ fontSize: 8, color: "#9a928c", letterSpacing: "0.15em", marginBottom: 4 }}>{f[0].toUpperCase()}</div><input value={f[1]} onChange={function(ev) { f[2](ev.target.value); }} placeholder={f[3]} style={{ width: "100%", padding: "8px 10px", background: props.mc.bg, border: "1px solid " + props.mc.border, borderRadius: 5, color: "#d6d3d1", fontSize: 11, fontFamily: "inherit", outline: "none" }} /></div>;
+        return <div key={f[0]} style={{ marginBottom: 10 }}><div style={{ fontSize: 8, color: "var(--faint)", letterSpacing: "0.15em", marginBottom: 4 }}>{f[0].toUpperCase()}</div><input value={f[1]} onChange={function(ev) { f[2](ev.target.value); }} placeholder={f[3]} style={{ width: "100%", padding: "8px 10px", background: props.mc.bg, border: "1px solid " + props.mc.border, borderRadius: 5, color: "var(--ink)", fontSize: 11, fontFamily: "inherit", outline: "none" }} /></div>;
       })}
       <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
         <button onClick={function() { if (name) props.onAdd(name, desc); }} style={{ flex: 1, padding: 10, background: props.mc.accent + "11", border: "1px solid " + props.mc.accent + "33", borderRadius: 7, color: props.mc.accent, fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>GENERATE PLAN</button>
-        <button onClick={props.onClose} style={{ padding: "10px 14px", background: "transparent", border: "1px solid " + props.mc.border, borderRadius: 7, color: "#9a928c", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
+        <button onClick={props.onClose} style={{ padding: "10px 14px", background: "transparent", border: "1px solid " + props.mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
       </div>
     </SimpleModal>
   );
@@ -1281,16 +1270,16 @@ function PhotoModal(props) {
   var [note, setNote] = useState("");
   return (
     <SimpleModal mc={props.mc} onClose={props.onClose}>
-      <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c", marginBottom: 6 }}>{"FORTNIGHT " + props.fortnightNum + " SNAPSHOT"}</div>
-      <div style={{ fontSize: 10, color: "#9a928c", marginBottom: 14, lineHeight: 1.7 }}>Take a photo now. Save it to your camera roll. Add honest notes here.</div>
+      <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 6 }}>{"FORTNIGHT " + props.fortnightNum + " SNAPSHOT"}</div>
+      <div style={{ fontSize: 10, color: "var(--faint)", marginBottom: 14, lineHeight: 1.7 }}>Take a photo now. Save it to your camera roll. Add honest notes here.</div>
       <div style={{ background: props.mc.bg, border: "1px solid " + props.mc.border, borderRadius: 8, padding: 16, textAlign: "center", marginBottom: 14 }}>
         <div style={{ fontSize: 30, marginBottom: 4 }}>📸</div>
-        <div style={{ fontSize: 9, color: "#9a928c", letterSpacing: "0.1em" }}>TAKE YOUR PHOTO NOW</div>
+        <div style={{ fontSize: 9, color: "var(--faint)", letterSpacing: "0.1em" }}>TAKE YOUR PHOTO NOW</div>
       </div>
-      <textarea value={note} onChange={function(e) { setNote(e.target.value); }} placeholder="What do you see? What changed? What still needs work?" style={{ width: "100%", padding: "8px 10px", background: props.mc.bg, border: "1px solid " + props.mc.border, borderRadius: 6, color: "#78716c", fontSize: 10, fontFamily: "inherit", outline: "none", height: 80, resize: "none" }} />
+      <textarea value={note} onChange={function(e) { setNote(e.target.value); }} placeholder="What do you see? What changed? What still needs work?" style={{ width: "100%", padding: "8px 10px", background: props.mc.bg, border: "1px solid " + props.mc.border, borderRadius: 6, color: "var(--soft)", fontSize: 10, fontFamily: "inherit", outline: "none", height: 80, resize: "none" }} />
       <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
         <button onClick={function() { props.onLog(note); }} style={{ flex: 1, padding: 10, background: props.mc.accent + "11", border: "1px solid " + props.mc.accent + "33", borderRadius: 7, color: props.mc.accent, fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>LOG SNAPSHOT</button>
-        <button onClick={props.onClose} style={{ padding: "10px 14px", background: "transparent", border: "1px solid " + props.mc.border, borderRadius: 7, color: "#9a928c", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
+        <button onClick={props.onClose} style={{ padding: "10px 14px", background: "transparent", border: "1px solid " + props.mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
       </div>
     </SimpleModal>
   );
@@ -1310,17 +1299,17 @@ function PinModal(props) {
   }
   return (
     <SimpleModal mc={props.mc} onClose={props.onClose}>
-      <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "#9a928c", marginBottom: 16 }}>{stage === 1 ? "SET PIN" : "CONFIRM PIN"}</div>
+      <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 16 }}>{stage === 1 ? "SET PIN" : "CONFIRM PIN"}</div>
       <div style={{ display: "flex", gap: 10, justifyContent: "center", marginBottom: 16 }}>
-        {[0, 1, 2, 3].map(function(i) { return <div key={i} style={{ width: 12, height: 12, borderRadius: "50%", background: current.length > i ? props.mc.accent : "#1c1917", transition: "background 0.15s" }} />; })}
+        {[0, 1, 2, 3].map(function(i) { return <div key={i} style={{ width: 12, height: 12, borderRadius: "50%", background: current.length > i ? props.mc.accent : "var(--line)", transition: "background 0.15s" }} />; })}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginBottom: 12 }}>
         {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "<"].map(function(k, i) {
-          return <button key={i} onClick={function() { if (k) handleKey(k); }} style={{ height: 52, borderRadius: 8, background: k ? "#1c1917" : "transparent", border: k ? "1px solid #292524" : "none", color: "#e7e5e4", fontSize: 16, cursor: k ? "pointer" : "default", fontFamily: "'Bebas Neue',sans-serif", opacity: k ? 1 : 0 }}>{k}</button>;
+          return <button key={i} onClick={function() { if (k) handleKey(k); }} style={{ height: 52, borderRadius: 8, background: k ? "var(--line)" : "transparent", border: k ? "1px solid var(--line)" : "none", color: "var(--ink)", fontSize: 16, cursor: k ? "pointer" : "default", fontFamily: "'Bebas Neue',sans-serif", opacity: k ? 1 : 0 }}>{k}</button>;
         })}
       </div>
       {err && <div style={{ fontSize: 10, color: "#ef4444", textAlign: "center", marginBottom: 8 }}>{err}</div>}
-      <button onClick={props.onClose} style={{ width: "100%", padding: 9, background: "transparent", border: "1px solid " + props.mc.border, borderRadius: 7, color: "#9a928c", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
+      <button onClick={props.onClose} style={{ width: "100%", padding: 9, background: "transparent", border: "1px solid " + props.mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
     </SimpleModal>
   );
 }
