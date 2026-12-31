@@ -4,7 +4,7 @@ A habit, training and discipline app. Everything you enter stays on your own pho
 
 ### [⬇ Download for Android](https://github.com/Keth14/F0rge/releases/latest/download/forge.apk) · [▶ Run in the browser](https://keth14.github.io/F0rge/)
 
-To install: open the download link on your phone, open `forge.apk`, and allow installs from your browser when asked. New versions install over the old one. Copy a backup (Me tab) before uninstalling.
+To install: open the download link on your phone, open `forge.apk`, and allow installs from your browser when asked. Copy a backup (Me tab) before installing a new version: if Android refuses to install over the old one, you must uninstall first, which erases the data on the phone. Photos are not part of the backup.
 
 ## Training, vault and your own look
 
