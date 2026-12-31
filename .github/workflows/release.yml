@@ -1,0 +1,56 @@
+name: Release app
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Build web app
+        run: |
+          rm -rf node_modules
+          npm ci
+          npx vite build --base=./
+      # The same signing key every time, so a new version installs over the old one and keeps its data.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: forge-signing-key-v1
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          elif [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          fi
+      - name: Build APK
+        run: |
+          npx cap sync android
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+          cd android
+          bash gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../forge.apk
+      - name: Publish download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.${{ github.run_number }}" forge.apk --title "FORGE 1.${{ github.run_number }}" --notes "Android app. Download forge.apk, open it, and allow installs from your browser." --target "$GITHUB_SHA"
+      - name: Publish web version
+        run: |
+          cd dist
+          touch .nojekyll
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="Keth14" -c user.email="Keth14@users.noreply.github.com" commit -qm "Publish web app"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages

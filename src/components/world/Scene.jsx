@@ -138,7 +138,7 @@ function Garden({ habits, checks, hour }) {
 
 const Flame = ({ d, fill, delay }) => <path className="flame" style={{ animationDelay: delay }} d={d} fill={fill} />
 
-function Forge({ habits, checks }) {
+function Forge({ habits, checks, windowPhoto, xp }) {
   const n = habits.length || 1
   const done = habits.filter(h => checks[h.id]).length
   const heat = done / n
@@ -165,9 +165,14 @@ function Forge({ habits, checks }) {
       <g>
         <path d="M18 98V52a36 36 0 0 1 72 0v46Z" fill="#54413a" />
         <path d="M25 96V53a29 29 0 0 1 58 0v43Z" fill="url(#night)" />
+        {windowPhoto ? <image href={windowPhoto} x="25" y="24" width="58" height="72" preserveAspectRatio="xMidYMid slice" clipPath="url(#win)" /> : <>
+        
         <circle cx="68" cy="44" r="14" fill="#f4efd8" opacity=".14" /><circle cx="68" cy="44" r="8" fill="#f7f1da" /><circle cx="65.5" cy="42" r="2" fill="#d9d2b8" /><circle cx="71" cy="47" r="1.3" fill="#d9d2b8" />
         {[[34, 46], [46, 34], [42, 66], [76, 72], [60, 62], [32, 82], [50, 52], [68, 84]].map(([x, y], i) => <circle key={x} className="twinkle" style={{ animationDelay: `${i * -0.6}s` }} cx={x} cy={y} r={i % 3 ? .8 : 1.3} fill="#fff" />)}
         <path d="M25 90l9-11 7 7 11-15 14 17 8-8 9 10v6H25Z" fill="#0b0f26" />
+        </>}
+        <clipPath id="win"><path d="M25 96V53a29 29 0 0 1 58 0v43Z" /></clipPath>
+        {xp >= 900 && <g clipPath="url(#win)" stroke="#bcd6ff" strokeOpacity=".7">{range(26).map(i => <path key={i} className="rain" style={{ animationDelay: `${-rnd(i)}s` }} d={`M${26 + rnd(i + 4) * 56} ${20 + rnd(i + 9) * 70}l-2 7`} />)}</g>}
         <path d="M54 24v72M25 62h58" stroke="#2e211c" strokeWidth="3" /><path d="M16 98h76v6H16Z" fill="#6a534a" />
       </g>
       <g stroke="#6d707a" strokeWidth="1.4" fill="none">{range(6).map(i => <ellipse key={i} cx="108" cy={4 + i * 7} rx={i % 2 ? 1.2 : 3} ry="4.6" />)}</g>
@@ -233,13 +238,19 @@ function Forge({ habits, checks }) {
         <path d={`M-7 24h${step * n + 14}v6h-${step * n + 14}Z`} fill="url(#wood)" />
         <path d={`M-7 78h${step * n + 14}v5h-${step * n + 14}Z`} fill="url(#wood)" opacity=".92" />
       </g>
+      {xp >= 300 && (
+        <g transform="translate(300 205)">
+          <ellipse cy="10" rx="30" ry="5" fill="#000" opacity=".5" />
+          <g className="breathe-body"><path d="M-22 8C-24-6-10-10 4-8 14-6 20 0 20 8Z" fill="#8a5a36" /><circle cx="17" cy="-1" r="9" fill="#9a6a44" /><path d="M11-7c-4 1-5 8-2 11 3-2 5-7 4-10ZM22-8c5 0 7 6 5 10-4-1-6-6-6-9Z" fill="#5e3a22" /><circle cx="26" cy="2" r="2" fill="#1d120c" /><path d="M16-2q2 2 4 0" stroke="#1d120c" fill="none" /><path d="M-22 6c-8 0-10 4-8 6 6 2 12 0 14-2Z" fill="#7a4d2e" /></g>
+        </g>
+      )}
       <rect width={W} height={H} fill="url(#vig)" />
       {range(10 + done * 4).map(i => <circle key={i} className="ember" cx={240 + rnd(i) * 66} cy={162 - rnd(i + 9) * 34} r={.6 + rnd(i + 17) * 1.3} fill={i % 3 ? '#ffb347' : '#ffe9a8'} style={{ animationDelay: `${-rnd(i + 5) * 4}s`, animationDuration: `${2.6 + rnd(i + 3) * 2}s` }} />)}
     </>
   )
 }
 
-export default function Scene({ night, hour, habits, checks, name, onToggle }) {
+export default function Scene({ night, hour, habits, checks, name, onToggle, windowPhoto, xp = 0 }) {
   const done = habits.filter(h => checks[h.id]).length
   const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
   return (
@@ -247,7 +258,8 @@ export default function Scene({ night, hour, habits, checks, name, onToggle }) {
       <svg viewBox={`0 0 ${W} ${H + 46}`} style={{ display: 'block', width: '100%' }} role="img"
         aria-label={night ? `Forge: ${done} of ${habits.length} blades forged` : `Garden: ${done} of ${habits.length} flowers in bloom`}>
         <rect width={W} height={H + 46} fill={night ? '#150e0c' : '#2f6e3c'} />
-        {night ? <Forge habits={habits} checks={checks} /> : <Garden habits={habits} checks={checks} hour={hour} />}
+        {night ? <Forge habits={habits} checks={checks} windowPhoto={windowPhoto} xp={xp} /> : <Garden habits={habits} checks={checks} hour={hour} />}
+        {!night && windowPhoto && <g transform="translate(150 70)"><rect x="-2" y="-2" width="64" height="50" rx="5" fill="#8a5a36" /><image href={windowPhoto} width="60" height="46" preserveAspectRatio="xMidYMid slice" /><path d="M14 48v30M46 48v30" stroke="#6b4630" strokeWidth="3" /></g>}
       </svg>
       <button onClick={onToggle} aria-label={night ? 'Switch to garden' : 'Switch to forge'}
         style={{ position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: '50%', border: '1px solid #fff5', background: '#0006', cursor: 'pointer', fontSize: 16 }}>

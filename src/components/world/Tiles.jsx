@@ -50,7 +50,7 @@ function Growth({ night, stage, lit }) {
   )
 }
 
-export default function Tiles({ night, habits, checks, comments, history, today, toggleHabit, saveComment }) {
+export default function Tiles({ night, habits, checks, comments, history, today, toggleHabit, saveComment, onTrain }) {
   const [note, setNote] = useState(null)
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
@@ -59,7 +59,7 @@ export default function Tiles({ night, habits, checks, comments, history, today,
         const days = Object.entries(history).filter(([d, v]) => d !== today && v.checks?.[h.id]).length + (done ? 1 : 0)
         const hue = HUES[i % HUES.length]
         return (
-          <div key={h.id} className="gloss" style={{ gridColumn: note === h.id ? '1 / -1' : 'auto', borderRadius: 24, padding: 10, textAlign: 'left', background: done ? hue + '40' : hue + '17', border: `1px solid ${hue}${done ? '' : '44'}`, transition: 'background .4s, transform .2s' }}>
+          <div key={h.id} className="gloss" style={{ paddingRight: h.id === 'train' ? 76 : 10, gridColumn: note === h.id ? '1 / -1' : 'auto', borderRadius: 24, padding: 10, textAlign: 'left', background: done ? hue + '40' : hue + '17', border: `1px solid ${hue}${done ? '' : '44'}`, transition: 'background .4s, transform .2s' }}>
             <button onClick={() => toggleHabit(h.id)} aria-pressed={done}
               style={{ display: 'flex', width: '100%', gap: 6, alignItems: 'flex-end', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', color: 'var(--ink)' }}>
               <span style={{ flex: 1, minWidth: 0 }}>
@@ -67,8 +67,11 @@ export default function Tiles({ night, habits, checks, comments, history, today,
                 <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, marginTop: 7, lineHeight: 1.35 }}>{h.label}</span>
                 <span style={{ display: 'block', fontSize: 10, color: 'var(--soft)', marginTop: 2 }}>+{h.xp} XP · {days}d</span>
               </span>
-              <Growth night={night} stage={stageOf(days)} lit={done} />
+              {h.id !== 'train' && <Growth night={night} stage={stageOf(days)} lit={done} />}
             </button>
+            {h.id === 'train' && (
+              <button onClick={onTrain} style={{ position: 'absolute', right: 8, top: 8, bottom: 8, width: 62, borderRadius: 18, border: `1px solid ${hue}`, background: hue + '33', color: 'var(--ink)', fontFamily: 'inherit', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>Today&apos;s<br />workout<br />›</button>
+            )}
             <button onClick={() => setNote(note === h.id ? null : h.id)} style={{ background: 'none', border: 'none', color: 'var(--soft)', fontFamily: 'inherit', fontSize: 10, cursor: 'pointer', padding: '6px 0 0' }}>
               {note === h.id ? 'close' : comments[h.id] ? 'note ✎' : 'add note'}
             </button>

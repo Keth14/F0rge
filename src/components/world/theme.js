@@ -16,3 +16,13 @@ export const ICONS = {
   interact: 'M4 5h16v11H10l-5 4v-4H4zM8 10h8',
   sleep: 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z',
 }
+
+export const METALS = {
+  auto: { name: 'Default', swatch: 'conic-gradient(#f59e0b 50%, #23744a 0)' },
+  gold: { name: 'Gold', swatch: '#d99a12', night: '#f2b632', day: '#7d5700' },
+  rose: { name: 'Rose steel', swatch: '#d9668a', night: '#f58bab', day: '#a82e55' },
+  jade: { name: 'Jade', swatch: '#1fa37a', night: '#4fd6a8', day: '#0b6b4a' },
+  azure: { name: 'Azure', swatch: '#3b82f6', night: '#7cb8ff', day: '#1d55ad' },
+  obsidian: { name: 'Obsidian', swatch: '#3d3a4a', night: '#c9c4e0', day: '#3d3a4a' },
+}
+export const SECTIONS = { scene: 'Scene', habits: 'Habits', water: 'Water', ledger: 'Ledger', plan: "Today's plan" }

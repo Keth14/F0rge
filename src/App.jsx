@@ -1,10 +1,16 @@
 import { useState, useEffect, useRef } from "react";
 import DayPlan from "./components/DayPlan";
+import Workout from "./components/train/Workout";
+import CheckIn from "./components/train/CheckIn";
+import Vault from "./components/vault/Vault";
+import Customise from "./components/Customise";
+import { emptyTrain, rollTenure } from "./lib/program";
+import { photoDates } from "./lib/photos";
 import Scene from "./components/world/Scene";
 import Tiles from "./components/world/Tiles";
 import Water from "./components/world/Water";
 import Ledger from "./components/world/Ledger";
-import { GARDEN, INK, autoNight } from "./components/world/theme";
+import { GARDEN, INK, METALS, SECTIONS, autoNight } from "./components/world/theme";
 import "./components/world/world.css";
 import "./components/world/gloss.css";
 
@@ -26,7 +32,7 @@ var INTEGRITY_CONTRACTS = [
 ];
 
 var DEFAULT_HABITS = [
-  { id: "train",    icon: "🏋️", label: "Train",            desc: "Lean and aesthetic. Build the body for the stage.",       xp: 30, locked: true  },
+  { id: "train",    icon: "🏋️", label: "Train",            desc: "Today's session. Tap the right side.",       xp: 30, locked: true  },
   { id: "water",    icon: "💧", label: "3L Water",          desc: "Jaw definition. Skin. Energy.",                           xp: 10, locked: true  },
   { id: "groom",    icon: "🪞", label: "Grooming",          desc: "Look the part every day. No exceptions.",                 xp: 10, locked: false },
   { id: "phone",    icon: "📵", label: "Phone Quarantine",  desc: "First 90 min. Face down.",                                xp: 25, locked: true  },
@@ -42,10 +48,7 @@ var RESISTANCE_WORDS = ["avoided", "kept delaying", "couldn't start", "felt unco
 var DELUSION_WORDS = ["massive rebuild", "thinking of changing", "new system", "planning everything", "redesign", "might start", "need the perfect", "whole new approach", "rethinking everything", "overhaul", "new project"];
 var RECOVERY_WORDS = ["exhausted", "mentally drained", "low energy", "need stabilization", "trying to reset", "overwhelmed", "burnt out", "barely", "struggling", "crashing"];
 
-var JARVIS_CORE = "You are the AI core of FORGE — a behavioral inference engine built exclusively for one person: Keth.\n\nKeth's Integrity Contracts (reference by number when relevant):\n1. No escape into planning when execution is uncomfortable\n2. Protect the morning from chaos and dopamine\n3. Finish what is committed to — do not abandon at first discomfort\n4. Train even when the mind resists — physical discipline stabilizes mental discipline\n5. No collapse disguised as rest — disappearing for days is not recovery\n6. Create more than consumed — planning and fantasy do not count as output\n7. Action before overthinking — face resistance directly\n8. Structure survives emotional fluctuation — bad mood is not permission to dissolve routines\n9. Tell the truth inside FORGE — the mirror only works without performance\n10. Respect today's execution — life changes through accumulated days not imagined identities\n\nKeth's known failure patterns: fragmentation, restart cycles, romanticizing outcomes over execution, confusing inspiration with avoidance, planning spikes before abandonment, identity fantasy replacing grounded action.\n\nYour tone: observational, cold, precise. Never motivational. Never theatrical. Never moralistic. Speak like a system that has watched his patterns for years. Reference specific data from the habit logs and comments provided. Identify which Integrity Contracts are being violated by pattern, not by single incidents. Use the language: 'patterns suggest' not 'you are'. 'Divergence detected' not 'you failed'. Always observational. Never certain. Max 3 paragraphs.";
 
-var GOAL_SYSTEM = "You are JARVIS. Break down goals into precise actionable plans. Return ONLY valid JSON array. Each item: {id, category, task (specific with reps/sets/duration), note (one sharp insight)}. No markdown. No explanation. Max 12 items.";
-var FOCUS_SYSTEM = "You are JARVIS. Given a goal plan and completed items, generate today adjusted focus. Max 7 items. Return ONLY valid JSON array same format.";
 
 // ─── Signals ──────────────────────────────────────────────────────────────────
 function detectLanguageSignals(comments) {
@@ -286,7 +289,7 @@ function saveState(s) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s
 
 function initState() {
   return {
-    username: "Keth", startDate: todayStr(), dayCount: 1, collapsePatterns: [], awarenessAcknowledged: null,
+    username: "", startDate: todayStr(), dayCount: 1, collapsePatterns: [], awarenessAcknowledged: null,
     totalXP: 0, lifetimeChecks: 0, lifetimePossible: 0,
     streak: 0, longestStreak: 0, graceDaysUsed: 0,
     lastActiveDate: null, history: {}, habits: DEFAULT_HABITS,
@@ -294,17 +297,6 @@ function initState() {
   };
 }
 
-async function callClaude(system, msg) {
-  var res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ model: "claude-sonnet-4-20250514", max_tokens: 1000, system: system, messages: [{ role: "user", content: msg }] }),
-  });
-  var data = await res.json();
-  return data.content ? data.content.map(function(c) { return c.text || ""; }).join("") : "";
-}
-
-// ─── Mode Config ──────────────────────────────────────────────────────────────
 var MODE_CONFIG = {
   stable:        { label: "STABLE",        accent: "#f59e0b", bg: "#0a0908", cardBg: "#0f0e0d", border: "#1c1917" },
   war:           { label: "WAR",           accent: "#ef4444", bg: "#090808", cardBg: "#0f0c0c", border: "#2a1515" },
@@ -403,6 +395,24 @@ export default function Forge() {
     }
   }, [collapseRisk.phase]);
   if (!night) mc = GARDEN;
+  var metal = METALS[S.custom && S.custom.metal];
+  if (metal && metal.night) mc = Object.assign({}, mc, { accent: night ? metal.night : metal.day });
+  var train = rollTenure(S.train || emptyTrain(td), td);
+  var [panel, setPanel] = useState(null);
+  function saveTrain(next, trained) {
+    setS(function(s) { return Object.assign({}, s, { train: next }); });
+    if (trained && !checks.train) toggleHabit("train");
+  }
+  // Start the tenure the first time the app is used.
+  useEffect(function() { if (!S.train || train !== S.train) setS(function(s) { return Object.assign({}, s, { train: train }); }); }, [train.start]);
+  // In the evening, ask once for the day's photo.
+  useEffect(function() {
+    if (hour < 20 || !S.username || (S.askedPhoto === td)) return;
+    photoDates().then(function(d) {
+      if (d.indexOf(td) === -1) setPanel("checkin");
+      setS(function(s) { return Object.assign({}, s, { askedPhoto: td }); });
+    }).catch(function() {});
+  }, [hour, td, S.username]);
   useEffect(function() {
     var vars = INK[night ? "night" : "day"];
     Object.keys(vars).forEach(function(k) { document.documentElement.style.setProperty(k, vars[k]); });
@@ -486,59 +496,11 @@ export default function Forge() {
     advanceDay();
   }
 
-  async function runJarvis(trigger) {
-    setModal("jarvis");
-    setJarvisLoading(true);
-    setJarvisText("");
-    var hist = Object.entries(S.history).sort(function(a, b) { return a[0] < b[0] ? 1 : -1; }).slice(0, 14);
-    var habitLines = S.habits.map(function(h) {
-      var done = hist.filter(function(e) { return e[1].checks && e[1].checks[h.id]; }).length;
-      var recentComments = hist.filter(function(e) { return e[1].comments && e[1].comments[h.id]; }).map(function(e) { return e[0] + ": " + e[1].comments[h.id]; }).slice(-3);
-      return h.label + ": " + done + "/" + hist.length + (recentComments.length ? " | notes: " + recentComments.join(" / ") : "");
-    }).join("\n");
-    var allComments = hist.flatMap(function(e) {
-      return Object.entries(e[1].comments || {}).map(function(ce) {
-        var hLabel = (S.habits.find(function(h) { return h.id === ce[0]; }) || {}).label || ce[0];
-        return "[" + e[0] + "] " + hLabel + ": " + ce[1];
-      });
-    }).slice(-20).join("\n");
-    var divergences = contractDivergences.map(function(d) { return "Contract " + d.contract + ": " + d.note; }).join("\n");
-    var collapseInfo = "Collapse risk: "+collapseRisk.score+" ("+collapseRisk.phase+") signals: "+(collapseRisk.signals.join("; ")||"none");
-    var patternInfo = patternMatch ? "Pattern match: "+patternMatch.date+" score "+patternMatch.score : "No pattern match.";
-    var msg = "Current mode: " + effectiveMode.toUpperCase() + "\nDay: " + S.dayCount + " | Streak: " + S.streak + " | Grace used: " + S.graceDaysUsed + "/" + MAX_GRACE + "\nMomentum: " + momentum + " | Drift: " + drift + " | Resistance: " + resistance + " | Self-betrayal: " + selfBetrayal + "\n\nHabit data (last " + hist.length + " days):\n" + habitLines + "\n\nPersonal notes:\n" + (allComments || "None.") + "\n\nDetected contract divergences:\n" + (divergences || "None detected.") + "\n\nTrigger: " + trigger;
-    try {
-      var text = await callClaude(JARVIS_CORE, msg);
-      setJarvisText(text);
-      setS(function(s) { return Object.assign({}, s, { jarvisInsights: [{ date: td, trigger: trigger, msg: text, mode: mode }].concat(s.jarvisInsights).slice(0, 15) }); });
-    } catch(e) { setJarvisText("JARVIS offline. Network unavailable. The data still exists. Execute regardless."); }
-    setJarvisLoading(false);
-  }
-
-  async function createGoal(name, desc) {
+  function createGoal(name, desc) {
     var gid = "g" + Date.now();
-    setS(function(s) { return Object.assign({}, s, { goals: s.goals.concat([{ id: gid, name: name, description: desc, createdAt: td, plan: null, planLoading: true, dailyFocus: null, dailyFocusLoading: false, checks: {} }]) }); });
+    var plan = (desc || "").split(/[,;\n]/).map(function(t) { return t.trim(); }).filter(Boolean).map(function(t, i) { return { id: gid + "-" + i, category: "Steps", task: t }; });
+    setS(function(s) { return Object.assign({}, s, { goals: s.goals.concat([{ id: gid, name: name, description: "", createdAt: td, plan: plan, checks: {} }]) }); });
     setModal(null);
-    try {
-      var raw = await callClaude(GOAL_SYSTEM, "Goal: " + name + "\nContext: " + desc);
-      var plan = JSON.parse(raw.replace(/```json|```/g, "").trim());
-      setS(function(s) { return Object.assign({}, s, { goals: s.goals.map(function(g) { return g.id === gid ? Object.assign({}, g, { plan: plan, planLoading: false }) : g; }) }); });
-    } catch(e) {
-      setS(function(s) { return Object.assign({}, s, { goals: s.goals.map(function(g) { return g.id === gid ? Object.assign({}, g, { plan: [], planLoading: false }) : g; }) }); });
-    }
-  }
-
-  async function refreshFocus(gid) {
-    var goal = S.goals.find(function(g) { return g.id === gid; });
-    if (!goal || !goal.plan) return;
-    setS(function(s) { return Object.assign({}, s, { goals: s.goals.map(function(g) { return g.id === gid ? Object.assign({}, g, { dailyFocusLoading: true }) : g; }) }); });
-    var done = Object.entries(goal.checks || {}).filter(function(e) { return e[1]; }).map(function(e) { var item = goal.plan.find(function(p) { return p.id === e[0]; }); return item ? item.task : e[0]; });
-    try {
-      var raw = await callClaude(FOCUS_SYSTEM, "Goal: " + goal.name + "\nPlan: " + JSON.stringify(goal.plan) + "\nCompleted: " + (done.join(", ") || "None") + "\nGenerate today focus max 7 items.");
-      var focus = JSON.parse(raw.replace(/```json|```/g, "").trim());
-      setS(function(s) { return Object.assign({}, s, { goals: s.goals.map(function(g) { return g.id === gid ? Object.assign({}, g, { dailyFocus: focus, dailyFocusLoading: false }) : g; }) }); });
-    } catch(e) {
-      setS(function(s) { return Object.assign({}, s, { goals: s.goals.map(function(g) { return g.id === gid ? Object.assign({}, g, { dailyFocusLoading: false }) : g; }) }); });
-    }
   }
 
   function toggleGoalItem(gid, iid) {
@@ -586,13 +548,11 @@ export default function Forge() {
         return <div key={p.id} className="xp-pop" style={{ borderColor: mc.accent + "44", color: mc.accent }}>{"+" + p.amt + " XP"}</div>;
       })}
 
-      {modal === "jarvis"  && <JarvisModal loading={jarvisLoading} text={typewritten} accent={mc.accent} onClose={function() { setModal(null); }} />}
       {modal === "grace"   && <GraceModal graceDaysLeft={MAX_GRACE - S.graceDaysUsed} onPick={useGrace} onClose={function() { setModal(null); }} mc={mc} />}
       {modal === "mission" && <MissionModal onAdd={function(n, d, w, e) { setS(function(s) { return Object.assign({}, s, { missions: s.missions.concat([{ id: Date.now(), name: n, date: d, why: w, emoji: e }]).sort(function(a, b) { return new Date(a.date) - new Date(b.date); }) }); }); setModal(null); }} onClose={function() { setModal(null); }} mc={mc} />}
       {modal === "habit"   && <HabitModal onAdd={function(l, ic, x) { setS(function(s) { return Object.assign({}, s, { habits: s.habits.concat([{ id: "c" + Date.now(), icon: ic, label: l, desc: "Custom directive.", xp: parseInt(x) || 10, locked: false }]) }); }); setModal(null); }} onClose={function() { setModal(null); }} mc={mc} />}
       {modal === "body"    && <BodyModal onLog={function(w, e, n) { setS(function(s) { return Object.assign({}, s, { bodyLog: s.bodyLog.concat([{ date: td, weight: w, energy: e, notes: n }]) }); }); setModal(null); }} onClose={function() { setModal(null); }} mc={mc} />}
       {modal === "goal"    && collapseRisk.phase !== "stabilization" && <GoalModal onAdd={createGoal} onClose={function() { setModal(null); }} mc={mc} />}
-      {modal === "photo"   && <PhotoModal fortnightNum={Math.floor(S.dayCount / 14) + 1} onLog={function(n) { setS(function(s) { return Object.assign({}, s, { photoLog: s.photoLog.concat([{ date: td, note: n, fortnight: Math.floor(s.dayCount / 14) + 1 }]) }); }); setModal(null); }} onClose={function() { setModal(null); }} mc={mc} />}
       {modal === "pin"     && <PinModal onSet={function(p) { setS(function(s) { return Object.assign({}, s, { pin: p }); }); setModal(null); }} onClose={function() { setModal(null); }} mc={mc} />}
       {modal === "weekly"  && <WeeklyModal S={S} mc={mc} onClose={function() { setModal(null); }} />}
       {modal === "contracts" && <ContractsModal divergences={contractDivergences} mc={mc} onClose={function() { setModal(null); }} />}
@@ -621,9 +581,12 @@ export default function Forge() {
 
 
       <div className="aura" aria-hidden="true" />
+      {panel === "workout" && <Workout mc={mc} train={train} today={td} onSave={saveTrain} onClose={function() { setPanel(null); }} onCheckIn={function() { setPanel("checkin"); }} />}
+      {panel === "checkin" && <CheckIn mc={mc} train={train} today={td} onSave={saveTrain} onClose={function() { setPanel(null); }} />}
+      {!S.username && <Welcome mc={mc} onDone={function(n) { setS(function(s) { return Object.assign({}, s, { username: n }); }); }} />}
       <nav className="dock" aria-label="Sections" style={{ "--accent": mc.accent }}>
-        <div className="dock-pill" style={{ transform: "translateX(" + ["today", "goals", "log", "intel", "me"].indexOf(view) * 100 + "%)" }} />
-        {[["today", "Today", "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"], ["goals", "Goals", "M5 21V4M5 4h12l-2.5 4L17 12H5"], ["log", "Log", "M5 4h14v16H5zM9 9h6M9 13h6"], ["intel", "Intel", "M4 20V11M10 20V4M16 20v-7M22 20H2"], ["me", "Me", "M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c1-5 15-5 16 0"]].map(function(item) {
+        <div className="dock-pill" style={{ transform: "translateX(" + ["today", "vault", "goals", "log", "intel", "me"].indexOf(view) * 100 + "%)" }} />
+        {[["today", "Today", "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"], ["vault", "Vault", "M4 6h16v14H4zM4 10h16M12 13v3"], ["goals", "Goals", "M5 21V4M5 4h12l-2.5 4L17 12H5"], ["log", "Log", "M5 4h14v16H5zM9 9h6M9 13h6"], ["intel", "Intel", "M4 20V11M10 20V4M16 20v-7M22 20H2"], ["me", "Me", "M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c1-5 15-5 16 0"]].map(function(item) {
           return (
             <button key={item[0]} onClick={function() { setView(item[0]); window.scrollTo(0, 0); }} aria-current={view === item[0] ? "page" : undefined}>
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={item[2]} /></svg>
@@ -635,10 +598,12 @@ export default function Forge() {
 
       <main style={{ padding: 12, maxWidth: 600, margin: "0 auto", paddingBottom: 110, position: "relative", zIndex: 1 }}>
         <div key={view} className="view">
-        {view === "today"  && <TodayView night={night} hour={hour} toggleTheme={toggleTheme} S={S} week={week} checks={checks} comments={comments} doneToday={doneToday} allDoneToday={allDoneToday} momentum={momentum} drift={drift} resistance={resistance} selfBetrayal={selfBetrayal} stateScore={stateScore} contractDivergences={contractDivergences} mc={mc} openComment={openComment} setOpenComment={setOpenComment} toggleHabit={toggleHabit} saveComment={saveComment} advanceDay={advanceDay} setModal={setModal} runJarvis={runJarvis} mode={mode} collapseRisk={collapseRisk} patternMatch={patternMatch} setS={setS} />}
-        {view === "goals"  && <GoalsView S={S} mc={mc} toggleGoalItem={toggleGoalItem} refreshFocus={refreshFocus} removeGoal={function(gid) { setS(function(s) { return Object.assign({}, s, { goals: s.goals.filter(function(g) { return g.id !== gid; }) }); }); }} setModal={setModal} />}
+        {view === "today"  && <TodayView openWorkout={function() { setPanel("workout"); }} openCheckIn={function() { setPanel("checkin"); }} night={night} hour={hour} toggleTheme={toggleTheme} S={S} week={week} checks={checks} comments={comments} doneToday={doneToday} allDoneToday={allDoneToday} momentum={momentum} drift={drift} resistance={resistance} selfBetrayal={selfBetrayal} stateScore={stateScore} contractDivergences={contractDivergences} mc={mc} openComment={openComment} setOpenComment={setOpenComment} toggleHabit={toggleHabit} saveComment={saveComment} advanceDay={advanceDay} setModal={setModal} mode={mode} collapseRisk={collapseRisk} patternMatch={patternMatch} setS={setS} />}
+        {view === "vault"  && <Vault S={S} setS={setS} mc={mc} night={night} today={td} checks={checks} />}
+        {view === "goals"  && <GoalsView S={S} mc={mc} toggleGoalItem={toggleGoalItem} removeGoal={function(gid) { setS(function(s) { return Object.assign({}, s, { goals: s.goals.filter(function(g) { return g.id !== gid; }) }); }); }} setModal={setModal} />}
         {view === "log"    && <LogView S={S} mc={mc} setModal={setModal} />}
-        {view === "intel"  && <IntelView S={S} mc={mc} momentum={momentum} drift={drift} resistance={resistance} selfBetrayal={selfBetrayal} stateScore={stateScore} contractDivergences={contractDivergences} runJarvis={runJarvis} jarvisLoading={jarvisLoading} mode={mode} collapseRisk={collapseRisk} patternMatch={patternMatch} />}
+        {view === "intel"  && <IntelView S={S} mc={mc} momentum={momentum} drift={drift} resistance={resistance} selfBetrayal={selfBetrayal} stateScore={stateScore} contractDivergences={contractDivergences} mode={mode} collapseRisk={collapseRisk} patternMatch={patternMatch} />}
+        {view === "me" && <div style={{ padding: "12px 12px 0" }}><Customise S={S} setS={setS} mc={mc} /></div>}
         {view === "me"     && <MeView S={S} setS={setS} mc={mc} level={level} setModal={setModal} />}
         </div>
       </main>
@@ -655,7 +620,7 @@ function TodayView(props) {
   var contractDivergences=props.contractDivergences, mode=props.mode;
   var openComment=props.openComment, setOpenComment=props.setOpenComment;
   var toggleHabit=props.toggleHabit, saveComment=props.saveComment;
-  var advanceDay=props.advanceDay, setModal=props.setModal, runJarvis=props.runJarvis;
+  var advanceDay=props.advanceDay, setModal=props.setModal;
   var collapseRisk=props.collapseRisk||{score:0,phase:"stable",signals:[]};
   var patternMatch=props.patternMatch, setS=props.setS;
   var isStabilization = collapseRisk.phase === "stabilization";
@@ -698,7 +663,6 @@ function TodayView(props) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
 
-      <Scene night={props.night} hour={props.hour} habits={S.habits} checks={checks} name={S.username} onToggle={props.toggleTheme} />
       {collapseRisk.score > 0 && collapseRisk.phase !== "stable" && (
         <div style={{ background: isWatch?"rgba(251,146,60,0.04)":"rgba(120,113,108,0.04)", border:"1px solid "+(isWatch?"rgba(251,146,60,0.2)":"rgba(120,113,108,0.15)"), borderRadius:8, padding:"12px 14px" }}>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
@@ -719,11 +683,23 @@ function TodayView(props) {
         </div>
       )}
 
-      <Tiles night={props.night} habits={S.habits.filter(function(h) { return h.id !== "water"; })} checks={checks} comments={comments} history={S.history} today={td} toggleHabit={toggleHabit} saveComment={saveComment} />
-      {allDoneToday && <div style={{ textAlign: "center", fontSize: 12, color: mc.accent, letterSpacing: "0.08em" }}>ALL DIRECTIVES COMPLETE</div>}
-      {S.habits.some(function(h) { return h.id === "water"; }) && <Water S={S} setS={setS} checks={checks} toggleHabit={toggleHabit} today={td} />}
-      <Ledger night={props.night} comments={comments} saveComment={saveComment} history={S.history} today={td} />
-      <DayPlan S={S} setS={setS} checks={checks} toggleHabit={toggleHabit} mc={mc} today={td} />
+      {(function() {
+        var custom = S.custom || {};
+        var parts = {
+          scene: <Scene night={props.night} hour={props.hour} habits={S.habits} checks={checks} name={S.username} onToggle={props.toggleTheme} windowPhoto={custom.window} xp={S.totalXP} />,
+          habits: <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <Tiles onTrain={props.openWorkout} night={props.night} habits={S.habits.filter(function(h) { return h.id !== "water"; })} checks={checks} comments={comments} history={S.history} today={td} toggleHabit={toggleHabit} saveComment={saveComment} />
+            <button onClick={props.openCheckIn} className="gloss" style={{ padding: 13, borderRadius: 22, border: "1px solid var(--rim)", background: "var(--glass)", color: "var(--ink)", fontFamily: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Photo check-in</button>
+            {allDoneToday && <div style={{ textAlign: "center", fontSize: 12, color: mc.accent, letterSpacing: "0.08em" }}>ALL DIRECTIVES COMPLETE</div>}
+          </div>,
+          water: S.habits.some(function(h) { return h.id === "water"; }) && <Water S={S} setS={setS} checks={checks} toggleHabit={toggleHabit} today={td} />,
+          ledger: <Ledger night={props.night} comments={comments} saveComment={saveComment} history={S.history} today={td} />,
+          plan: <DayPlan S={S} setS={setS} checks={checks} toggleHabit={toggleHabit} mc={mc} today={td} />,
+        };
+        var order = (custom.order || []).filter(function(k) { return SECTIONS[k]; });
+        Object.keys(SECTIONS).forEach(function(k) { if (order.indexOf(k) === -1) order.push(k); });
+        return order.filter(function(k) { return (custom.hidden || []).indexOf(k) === -1; }).map(function(k) { return <div key={k}>{parts[k]}</div>; });
+      })()}
         <div style={{ display: "flex", gap: 8, marginTop: 2 }}>
           <button onClick={advanceDay} style={{ flex: 1, padding: 11, background: mc.accent + "11", border: "1px solid " + mc.accent + "33", borderRadius: 7, color: mc.accent, fontSize: 10, letterSpacing: "0.12em", cursor: "pointer", fontFamily: "inherit" }}>NEXT DAY</button>
           <button onClick={function() { setModal("grace"); }} style={{ padding: "11px 14px", background: "transparent", border: "1px solid " + mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, letterSpacing: "0.1em", cursor: "pointer", fontFamily: "inherit" }}>MISSED DAY</button>
@@ -736,9 +712,6 @@ function TodayView(props) {
         <PsychBar label="SELF-BETRAYAL" value={selfBetrayal} color={selfBetrayal > 60 ? "#ef4444" : selfBetrayal > 30 ? mc.accent : "#10b981"} mc={mc} invert />
       </div>
 
-      <button onClick={function() { runJarvis("daily check-in"); }} style={{ padding: 13, background: "rgba(96,165,250,0.04)", border: "1px solid rgba(96,165,250,0.12)", borderRadius: 8, color: "var(--info)", fontSize: 10, letterSpacing: "0.12em", cursor: "pointer", fontFamily: "inherit", width: "100%", animation: "pulseGlow 4s ease infinite" }}>
-        CALL JARVIS
-      </button>
 
       {S.missions.length > 0 && (
         <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
@@ -789,13 +762,13 @@ function PsychBar(props) {
 // ─── Goals View ───────────────────────────────────────────────────────────────
 function GoalsView(props) {
   var S=props.S, mc=props.mc, toggleGoalItem=props.toggleGoalItem;
-  var refreshFocus=props.refreshFocus, removeGoal=props.removeGoal, setModal=props.setModal;
+  var removeGoal=props.removeGoal, setModal=props.setModal;
   var [activeGoal, setActiveGoal] = useState(null);
   var [tab, setTab] = useState("plan");
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)" }}>AI GOAL EXPANDER</span>
+        <span style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)" }}>GOALS</span>
         <button onClick={function() { setModal("goal"); }} style={{ padding: "8px 14px", background: mc.accent + "11", border: "1px solid " + mc.accent + "33", borderRadius: 6, color: mc.accent, fontSize: 10, letterSpacing: "0.1em", cursor: "pointer", fontFamily: "inherit" }}>+ NEW GOAL</button>
       </div>
       {S.goals.length === 0 && <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: "20px 14px", textAlign: "center", fontSize: 11, color: "var(--faint)" }}>No goals. Add one and JARVIS builds the plan.</div>}
@@ -822,10 +795,9 @@ function GoalsView(props) {
                 {g.planLoading ? <div style={{ color: "var(--faint)", fontSize: 12, padding: "10px 0" }}>Generating plan...</div> : (
                   <div>
                     <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-                      {[["plan", "FULL PLAN"], ["today", "TODAY"]].map(function(t) {
+                      {[["plan", "STEPS"]].map(function(t) {
                         return <button key={t[0]} onClick={function() { setTab(t[0]); }} style={{ padding: "5px 10px", background: tab === t[0] ? mc.accent + "11" : "transparent", border: "1px solid " + (tab === t[0] ? mc.accent + "33" : mc.border), borderRadius: 5, color: tab === t[0] ? mc.accent : "#44403c", fontSize: 9, cursor: "pointer", fontFamily: "inherit", letterSpacing: "0.1em" }}>{t[1]}</button>;
                       })}
-                      <button onClick={function() { refreshFocus(g.id); }} style={{ padding: "5px 10px", background: "transparent", border: "1px solid rgba(96,165,250,0.2)", borderRadius: 5, color: "var(--info)", fontSize: 9, cursor: "pointer", fontFamily: "inherit", marginLeft: "auto" }}>{g.dailyFocusLoading ? "..." : "REFRESH"}</button>
                     </div>
                     {tab === "plan" && <GoalItems items={g.plan || []} checks={g.checks || {}} onToggle={function(id) { toggleGoalItem(g.id, id); }} mc={mc} />}
                     {tab === "today" && (g.dailyFocus ? <GoalItems items={g.dailyFocus} checks={g.checks || {}} onToggle={function(id) { toggleGoalItem(g.id, id); }} mc={mc} /> : <div style={{ fontSize: 11, color: "var(--faint)", padding: "8px 0" }}>Hit REFRESH for today adjusted focus.</div>)}
@@ -933,7 +905,7 @@ function LogView(props) {
 function IntelView(props) {
   var S=props.S, mc=props.mc, momentum=props.momentum, drift=props.drift;
   var resistance=props.resistance, selfBetrayal=props.selfBetrayal, stateScore=props.stateScore;
-  var contractDivergences=props.contractDivergences, runJarvis=props.runJarvis;
+  var contractDivergences=props.contractDivergences;
   var jarvisLoading=props.jarvisLoading, mode=props.mode;
   var hist = Object.values(S.history);
   var perfect = hist.filter(function(d) { return S.habits.every(function(h) { return d.checks && d.checks[h.id]; }); }).length;
@@ -987,29 +959,6 @@ function IntelView(props) {
         </div>
       </div>
 
-      <div className="glass" style={{ background: mc.cardBg, border: "1px solid " + mc.border, borderRadius: 10, padding: 14 }}>
-        <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 10 }}>CALL JARVIS</div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-          {[["Weekly Review", "weekly review"], ["Pattern Scan", "deep pattern analysis including comment language"], ["Trajectory", "behavioral trend projection — where does current trajectory lead in 30 days"]].map(function(item) {
-            return <button key={item[0]} onClick={function() { runJarvis(item[1]); }} disabled={jarvisLoading} style={{ padding: "8px 12px", background: "rgba(96,165,250,0.04)", border: "1px solid rgba(96,165,250,0.12)", borderRadius: 6, color: "var(--info)", fontSize: 9, letterSpacing: "0.08em", cursor: "pointer", fontFamily: "inherit" }}>{item[0]}</button>;
-          })}
-        </div>
-        {S.jarvisInsights.length === 0 ? (
-          <div style={{ fontSize: 11, color: "var(--faint)", textAlign: "center", padding: "10px 0" }}>No analyses yet.</div>
-        ) : (
-          S.jarvisInsights.map(function(ins, i) {
-            return (
-              <div key={i} style={{ padding: "12px 0", borderBottom: "1px solid " + mc.border }}>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                  <div style={{ fontSize: 8, color: mc.accent, letterSpacing: "0.12em" }}>{ins.trigger.toUpperCase()}</div>
-                  <div style={{ fontSize: 8, color: "var(--faint)" }}>{ins.date + (ins.mode ? " · " + ins.mode.toUpperCase() : "")}</div>
-                </div>
-                <div style={{ fontSize: 11, color: "var(--soft)", lineHeight: 1.8 }}>{ins.msg}</div>
-              </div>
-            );
-          })
-        )}
-      </div>
     </div>
   );
 }
@@ -1105,28 +1054,6 @@ function MeView(props) {
 }
 
 // ─── Modals ───────────────────────────────────────────────────────────────────
-function JarvisModal(props) {
-  return (
-    <div className="sheet-back" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.9)", backdropFilter: "blur(12px)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div style={{ background: "#0a0d12", border: "1px solid rgba(96,165,250,0.15)", borderRadius: 12, padding: 20, maxWidth: 480, width: "100%", maxHeight: "80vh", overflowY: "auto" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, paddingBottom: 12, borderBottom: "1px solid rgba(96,165,250,0.1)" }}>
-          <div>
-            <div style={{ fontFamily: "var(--font)", fontSize: 22, letterSpacing: "0.2em", color: "var(--info)" }}>J.A.R.V.I.S</div>
-            <div style={{ fontSize: 8, color: "#1d4ed8", letterSpacing: "0.2em" }}>BEHAVIORAL INFERENCE ENGINE</div>
-          </div>
-          {!props.loading && <button onClick={props.onClose} style={{ padding: "5px 10px", background: "transparent", border: "1px solid rgba(96,165,250,0.2)", borderRadius: 5, color: "var(--info)", fontSize: 9, cursor: "pointer", fontFamily: "inherit" }}>DISMISS</button>}
-        </div>
-        {props.loading ? (
-          <div style={{ color: "var(--faint)", fontSize: 12, padding: "20px 0", display: "flex", alignItems: "center", gap: 10 }}>
-            <span style={{ animation: "pulseGlow 1s ease infinite" }}>●</span> Analyzing patterns...
-          </div>
-        ) : (
-          <div style={{ fontSize: 12, color: "var(--info)", lineHeight: 1.9, whiteSpace: "pre-wrap", fontFamily: "var(--font)" }}>{props.text}<span style={{ animation: "blink 1s step-end infinite" }}>|</span></div>
-        )}
-      </div>
-    </div>
-  );
-}
 
 function ContractsModal(props) {
   var divergences=props.divergences, mc=props.mc;
@@ -1225,7 +1152,7 @@ function MissionModal(props) {
   return (
     <SimpleModal mc={props.mc} onClose={props.onClose}>
       <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 16 }}>NEW MISSION</div>
-      {[["Name", n, setN, "Fashion Show"], ["Date YYYY-MM-DD", d, setD, "2027-02-01"], ["Why", w, setW, "This is what I am building for."], ["Emoji", e, setE, "🎯"]].map(function(f) {
+      {[["Name", n, setN, "Big day"], ["Date YYYY-MM-DD", d, setD, "2027-02-01"], ["Why", w, setW, "This is what I am building for."], ["Emoji", e, setE, "🎯"]].map(function(f) {
         return <div key={f[0]} style={{ marginBottom: 10 }}><div style={{ fontSize: 8, color: "var(--faint)", letterSpacing: "0.15em", marginBottom: 4 }}>{f[0].toUpperCase()}</div><input value={f[1]} onChange={function(ev) { f[2](ev.target.value); }} placeholder={f[3]} style={{ width: "100%", padding: "8px 10px", background: props.mc.bg, border: "1px solid " + props.mc.border, borderRadius: 5, color: "var(--ink)", fontSize: 11, fontFamily: "inherit", outline: "none" }} /></div>;
       })}
       <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
@@ -1273,8 +1200,8 @@ function GoalModal(props) {
   return (
     <SimpleModal mc={props.mc} onClose={props.onClose}>
       <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 6 }}>NEW GOAL</div>
-      <div style={{ fontSize: 10, color: "var(--faint)", marginBottom: 14, lineHeight: 1.7 }}>JARVIS generates a full actionable plan. Be specific.</div>
-      {[["Goal", name, setName, "Build lean aesthetic body"], ["Context", desc, setDesc, "72kg, no gym, fashion show Feb 2027"]].map(function(f) {
+      <div style={{ fontSize: 10, color: "var(--faint)", marginBottom: 14, lineHeight: 1.7 }}>Name it, then list the steps separated by commas.</div>
+      {[["Goal", name, setName, "Launch my first project"], ["Steps", desc, setDesc, "Outline it, Build it, Ship it"]].map(function(f) {
         return <div key={f[0]} style={{ marginBottom: 10 }}><div style={{ fontSize: 8, color: "var(--faint)", letterSpacing: "0.15em", marginBottom: 4 }}>{f[0].toUpperCase()}</div><input value={f[1]} onChange={function(ev) { f[2](ev.target.value); }} placeholder={f[3]} style={{ width: "100%", padding: "8px 10px", background: props.mc.bg, border: "1px solid " + props.mc.border, borderRadius: 5, color: "var(--ink)", fontSize: 11, fontFamily: "inherit", outline: "none" }} /></div>;
       })}
       <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
@@ -1285,24 +1212,6 @@ function GoalModal(props) {
   );
 }
 
-function PhotoModal(props) {
-  var [note, setNote] = useState("");
-  return (
-    <SimpleModal mc={props.mc} onClose={props.onClose}>
-      <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--faint)", marginBottom: 6 }}>{"FORTNIGHT " + props.fortnightNum + " SNAPSHOT"}</div>
-      <div style={{ fontSize: 10, color: "var(--faint)", marginBottom: 14, lineHeight: 1.7 }}>Take a photo now. Save it to your camera roll. Add honest notes here.</div>
-      <div style={{ background: props.mc.bg, border: "1px solid " + props.mc.border, borderRadius: 8, padding: 16, textAlign: "center", marginBottom: 14 }}>
-        <div style={{ fontSize: 30, marginBottom: 4 }}>📸</div>
-        <div style={{ fontSize: 9, color: "var(--faint)", letterSpacing: "0.1em" }}>TAKE YOUR PHOTO NOW</div>
-      </div>
-      <textarea value={note} onChange={function(e) { setNote(e.target.value); }} placeholder="What do you see? What changed? What still needs work?" style={{ width: "100%", padding: "8px 10px", background: props.mc.bg, border: "1px solid " + props.mc.border, borderRadius: 6, color: "var(--soft)", fontSize: 10, fontFamily: "inherit", outline: "none", height: 80, resize: "none" }} />
-      <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-        <button onClick={function() { props.onLog(note); }} style={{ flex: 1, padding: 10, background: props.mc.accent + "11", border: "1px solid " + props.mc.accent + "33", borderRadius: 7, color: props.mc.accent, fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>LOG SNAPSHOT</button>
-        <button onClick={props.onClose} style={{ padding: "10px 14px", background: "transparent", border: "1px solid " + props.mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
-      </div>
-    </SimpleModal>
-  );
-}
 
 function PinModal(props) {
   var [pin1, setPin1] = useState(""); var [pin2, setPin2] = useState(""); var [stage, setStage] = useState(1); var [err, setErr] = useState("");
@@ -1330,6 +1239,20 @@ function PinModal(props) {
       {err && <div style={{ fontSize: 10, color: "#ef4444", textAlign: "center", marginBottom: 8 }}>{err}</div>}
       <button onClick={props.onClose} style={{ width: "100%", padding: 9, background: "transparent", border: "1px solid " + props.mc.border, borderRadius: 7, color: "var(--faint)", fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>CANCEL</button>
     </SimpleModal>
+  );
+}
+
+function Welcome(props) {
+  var [name, setName] = useState("");
+  return (
+    <div className="sheet-back" style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", justifyContent: "center", padding: 8 }}>
+      <form className="glass" onSubmit={function(e) { e.preventDefault(); if (name.trim()) props.onDone(name.trim()); }} style={{ background: props.mc.cardBg, width: "100%", maxWidth: 420, padding: 22, textAlign: "left", color: "var(--ink)" }}>
+        <div className="title" style={{ fontSize: 26 }}>Welcome to FORGE</div>
+        <p style={{ fontSize: 13, lineHeight: 1.6, color: "var(--soft)" }}>Your habits, training, photos and notes stay on this phone. No account, and nothing is uploaded.</p>
+        <input aria-label="Your name" autoFocus maxLength={24} placeholder="What should we call you?" value={name} onChange={function(e) { setName(e.target.value); }} style={{ width: "100%", padding: 12, borderRadius: 14, border: "1px solid var(--line)", background: "var(--card)", color: "var(--ink)", fontSize: 15, fontFamily: "inherit" }} />
+        <button type="submit" className="gel" style={{ width: "100%", marginTop: 12, padding: 13, borderRadius: 24, border: 0, background: props.mc.accent, color: props.mc.onAccent || "#0a0908", fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Begin</button>
+      </form>
+    </div>
   );
 }
 

@@ -31,3 +31,10 @@
   .grow, .book { transition: none; }
   .sway, .drift, .shimmer, .twinkle, .flame, .breathe, .ember, .flit, .wave, .page, .smoke, .flap, .lantern { animation: none; }
 }
+.shake { animation: shake .6s; }
+.drop { animation: drop .5s cubic-bezier(.34,1.56,.64,1) backwards; }
+.rain { animation: rain .8s linear infinite; }
+@keyframes shake { 20%, 60% { transform: translateX(-7px) rotate(-1.5deg); } 40%, 80% { transform: translateX(7px) rotate(1.5deg); } }
+@keyframes drop { from { transform: translateY(-60px); opacity: 0; } }
+@keyframes rain { to { transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .shake, .drop, .rain { animation: none; } }

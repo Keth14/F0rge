@@ -1,6 +1,17 @@
 # FORGE
 
-A personal habit and discipline tracker (React + Vite, Capacitor for Android).
+A habit, training and discipline app. Everything you enter stays on your own phone.
+
+### [⬇ Download for Android](https://github.com/Keth14/F0rge/releases/latest/download/forge.apk) · [▶ Run in the browser](https://keth14.github.io/F0rge/)
+
+To install: open the download link on your phone, open `forge.apk`, and allow installs from your browser when asked. New versions install over the old one. Copy a backup (Me tab) before uninstalling.
+
+## Training, vault and your own look
+
+- **Today's workout:** tap the right side of the Train tile. A 12-week home plan that moves you up or down based on how sessions go.
+- **Photo check-in:** asked once each evening while the app is open. Photos never leave the phone unless you share one yourself.
+- **Vault:** a year blade or tree, a money-goal ingot, coins for wins, and letters that open on a date.
+- **Make it yours (Me tab):** name, motto, metal colour, window photo, card order, backup and restore.
 
 ## Garden and forge
 

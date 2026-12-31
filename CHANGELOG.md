@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Added: workouts with adaptive levels, photo check-in, Vault, customisation, welcome screen, Android release builds.
+- Removed: AI buttons that needed a secret key.
 - Added: motion cues (entrance, tick pop and vibration, XP capsule, bottom sheets, collapsing header); Inter / SF Pro type replaces the earlier fonts.
 - Added: frosted glass styling, springy buttons and a floating bottom tab bar.
 - Improved: richer scene art, drawn icons, works offline.
